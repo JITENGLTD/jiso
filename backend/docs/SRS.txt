@@ -1,0 +1,508 @@
+PROJECT: 1-on-1 live video chat web app (PHP, shared hosting)
+
+GOAL
+Build a fully functional web app where registered users start private
+1-on-1 video/audio calls with text chat. Multiple calls run at the same
+time. It must run on ordinary PHP shared hosting (no root, no Node, no
+long-running processes). A mobile app will later use the same backend
+through an API, so design for that now.
+
+ARCHITECTURE
+- Video/audio: browser WebRTC, peer-to-peer. No media passes through
+  our server.
+- Signaling: PHP JSON API + MySQL (or SQLite). Short polling every
+  1-2 s (offer, answer, ICE candidates), stopping once connected.
+  Keep the signaling layer behind one interface so it can be swapped
+  for Firebase/Supabase/Ably/WebSockets later without a rewrite.
+- STUN: public servers. TURN: hosted service (Metered/Twilio/
+  Cloudflare). Credentials come from a PHP endpoint, never hardcoded
+  in JS.
+- HTTPS only.
+
+FEATURES
+1. Registration, login, logout, password reset by email, optional
+   email verification.
+2. Create a call: generates an unguessable room ID (min 128-bit
+   random) and a shareable link. Also call a contact directly.
+3. Join via link. A room holds at most 2 participants; reject others.
+4. Call controls: mute mic, camera on/off, end call, switch
+   camera/mic device, speaker choice where supported.
+5. In-call text chat (stored per room, deleted with the room).
+6. Pre-call check: camera/mic permission prompt, device preview,
+   clear error messages for denied access or no device.
+7. Connection status indicator and automatic reconnect with ICE
+   restart on network drops.
+8. Basic screen sharing (desktop browsers).
+9. Responsive, mobile-browser-friendly UI (Chrome, Safari,
+   Firefox, Edge).
+10. Admin panel: user list, active rooms, block/delete user,
+    call log (start, end, duration; no media stored).
+
+API (JSON, versioned, e.g. /api/v1/)
+- Token auth (JWT or opaque bearer token), NOT cookie-only, so the
+  mobile app can reuse it.
+- Endpoints: auth (register/login/refresh/logout), rooms (create/
+  join/leave/end), signal (send/fetch), chat (send/fetch),
+  ice-config (TURN credentials), users/contacts, device-token
+  (for future push notifications).
+- Consistent error format and HTTP status codes. Document every
+  endpoint (OpenAPI/Postman).
+
+DATABASE (minimum tables)
+users, rooms, room_participants, signals (short-lived), messages,
+call_logs, device_tokens, password_resets.
+Use PDO prepared statements and indexes on room_id and user_id.
+
+SHARED-HOSTING CONSTRAINTS
+- PHP 8.1+, PDO, cURL, OpenSSL only. No Composer packages that need
+  shell access; ship vendor/ if Composer is used.
+- Poll responses tiny (under 1 KB when empty) with an indexed
+  query. Support "since_id" so clients fetch only new messages.
+- Cron job to purge expired signals, stale rooms, and old tokens.
+- Respect low entry-process limits: no sleeping/long-polling PHP
+  loops; return fast.
+- Config in a .env/config file outside the public web root.
+
+SECURITY
+- Password hashing with password_hash (Argon2id/bcrypt).
+- CSRF protection for web forms, input validation, output escaping.
+- Rate limiting on login, registration, signaling, and chat.
+- Only room participants can read or post signals and messages.
+- Security headers (CSP, HSTS, X-Frame-Options), secure cookies.
+- No secrets in client-side code.
+
+DELIVERABLES
+1. Source code, clean and commented, with a folder structure
+   (public/, api/, src/, config/, cron/, sql/).
+2. SQL schema and an install/setup script.
+3. Deployment guide for cPanel-style shared hosting.
+4. API documentation.
+5. Test checklist: two browsers, desktop-to-mobile, strict
+   network (TURN fallback), 5+ simultaneous calls, reconnect test.
+
+ACCEPTANCE CRITERIA
+- Two users on different networks connect within 5 seconds.
+- 10 simultaneous calls run without PHP errors or host limit
+  warnings.
+- Calls recover from a brief network drop.
+- Every API endpoint works with a bearer token, ready for the
+  mobile app.
+
+PROJECT: WhatsApp-style chat platform with social features
+(PHP, shared hosting)
+
+GOAL
+A web app for private and group messaging, with statuses, broadcast
+lists, and a Facebook-style feed (posts and comments). 1-on-1 video/
+audio calls are a secondary feature. Must run on ordinary PHP shared
+hosting (no root, no Node, no long-running processes). A mobile app
+will later use the same backend through an API, so design API-first.
+
+CORE MODULES
+1. Accounts: register, login, logout, password reset by email,
+   profile (name, photo, about), online/last-seen with privacy
+   setting.
+2. Chat 1-on-1: text, emoji, images, documents, voice notes;
+   reply/quote, edit/delete own message, delete for everyone;
+   sent/delivered/read ticks; typing indicator; search.
+3. Groups: create, add/remove members, group admins, name/photo/
+   description, member limit, leave group, who-can-post setting.
+4. Broadcast: sender messages many contacts at once; each recipient
+   gets it as a private 1-on-1 message; replies come back privately.
+5. Status: text/image/short video that expires after 24 h; choose
+   viewers; view list; mute/hide a person's status.
+6. Feed (Facebook-like): posts (text/media), likes/reactions,
+   comments with replies, edit/delete, report, public vs friends
+   visibility, pagination or infinite scroll.
+7. Video/audio calls: 1-on-1 WebRTC, peer-to-peer, signaling via
+   PHP API; hosted TURN; mute/camera/end controls; call log.
+8. Notifications: in-app now; design device-token table and
+   push-ready events for FCM/APNs later.
+
+ADMIN PANEL AND FEATURE CONTROL (key requirement)
+- Feature flags for every module and sub-feature (chat, groups,
+  broadcast, status, feed posts, comments, calls, media upload,
+  voice notes, registration, etc.).
+- Each flag has three modes: ON for everyone, OFF for everyone, or
+  ON only for selected users/groups of users (allow-list).
+- Per-user overrides: admin can grant or revoke any feature for an
+  individual user.
+- Enforced SERVER-SIDE on every API call, not just hidden in the UI.
+  The client fetches its permitted-feature list at login and refresh.
+- Admin tools: user list/search, suspend/ban/delete, view and act on
+  reports, moderate posts/comments, manage groups, view call log
+  (no media), system stats, announcements, audit log of admin actions.
+- Roles: super admin, moderator, user.
+
+ARCHITECTURE
+- PHP 8.1+ JSON API, versioned (/api/v1/), MySQL/MariaDB, PDO.
+- Token auth (JWT or opaque bearer), not cookie-only.
+- Realtime delivery: put all message delivery behind ONE transport
+  interface with two implementations:
+  (a) PHP short polling with since_id (adaptive: 2 s when active,
+      slower when idle or tab hidden; tiny empty responses), and
+  (b) hosted realtime service (Firebase/Supabase/Ably) or WebSocket
+      server, switchable by config.
+- Media: upload to disk outside web root or object storage (S3/
+  Cloudflare R2/Backblaze); server-side type and size checks, image
+  resizing/thumbnails, signed or authorized download URLs.
+  Configurable size limits and storage quotas.
+- Calls: WebRTC P2P, public STUN, hosted TURN with credentials
+  issued by a PHP endpoint.
+- HTTPS only. Cron for cleanup: expired statuses, old signals,
+  orphaned media, stale tokens.
+
+DATABASE (minimum)
+users, profiles, contacts, conversations, conversation_members,
+messages, message_receipts, groups (or conversation type), broadcasts,
+broadcast_recipients, statuses, status_views, posts, post_media,
+reactions, comments, reports, feature_flags, feature_flag_users,
+user_feature_overrides, rooms, signals, call_logs, device_tokens,
+notifications, audit_log, password_resets.
+Index by conversation_id + message id, user_id, created_at.
+Paginate everything; never load full histories.
+
+SHARED-HOSTING CONSTRAINTS
+- PHP, PDO, cURL, OpenSSL, GD/Imagick only. No shell dependencies.
+- No sleeping or long-polling PHP loops (they exhaust entry
+  processes). Fast responses, indexed queries, short-lived cache
+  (APCu/file cache) for hot reads like feature flags.
+- Config and secrets outside the public web root.
+- Document the measured limits: max concurrent users the plan holds
+  before switching to the realtime service.
+
+SECURITY AND PRIVACY
+- Argon2id/bcrypt, prepared statements, output escaping, CSRF on
+  web forms, strict upload validation, security headers.
+- Rate limiting: login, registration, messaging, posting, uploads.
+- Authorization check on every read/write (only members read a
+  conversation; only owners edit their content).
+- Block and report users; spam controls on broadcast and groups.
+- Privacy settings: last seen, profile photo, status visibility,
+  who can add me to groups.
+- Account deletion/data export. Optional end-to-end encryption is
+  OUT of scope for v1 (state this clearly in the docs).
+
+UI
+- Responsive, mobile-browser-first, WhatsApp-like layout: chat list
+  and conversation pane, tabs for Chats / Status / Feed / Calls,
+  dark mode. PWA (installable, manifest, service worker) so it
+  feels app-like before the native app exists.
+
+DELIVERABLES
+1. Source code, commented, in public/, api/, src/, config/, cron/,
+   sql/.
+2. SQL schema and install script.
+3. Deployment guide for cPanel-style shared hosting.
+4. API documentation (OpenAPI/Postman) covering every endpoint.
+5. Admin guide, including how feature flags work.
+6. Test checklist and a basic load test result.
+
+DELIVERY PHASES
+Phase 1: accounts, admin panel, feature flags, 1-on-1 chat, media.
+Phase 2: groups, broadcast, read receipts, notifications.
+Phase 3: status, feed (posts/comments/reactions), moderation.
+Phase 4: video calls, PWA polish, load test, realtime-service switch.
+
+ACCEPTANCE CRITERIA
+- A feature turned off (globally or for a user) is blocked at the API
+  level and hidden in the UI immediately.
+- Messages appear for online recipients within about 2 s with
+  polling, near-instant with the realtime service.
+- Group of 50 members and a broadcast to 100 contacts work without
+  timeouts.
+- Statuses expire automatically at 24 h.
+- Every endpoint works with a bearer token, ready for the mobile app.
+
+ADDITIONAL MODULES
+
+9. CONTENT ORIGIN & OWNERSHIP
+- Every text, image, audio, video, and file gets an origin record:
+  content hash/fingerprint, first sender, first-shared timestamp.
+- Reshares/forwards link to the origin record (never create a new
+  one). The original creator stays traceable through any number
+  of reshares.
+- Upload check: exact hash match, plus perceptual hash for images
+  (and audio/video fingerprint via queue or external service).
+  If it matches, show "First shared by @username" with options:
+  View original / Share the original reference / Upload anyway.
+  The original is stored once and referenced, not duplicated.
+- Dispute: any user can file an ownership claim on a flagged
+  item with evidence (original file, project files, timestamps).
+  Admin reviews, can transfer origin, with an audit log. Show
+  "disputed" status while open.
+- Text similarity: normalize text, then compare with shingling +
+  simhash/MinHash. At about 75% similarity or more, prompt the
+  user to rephrase or attach a quote to the original author. If
+  they quote, store it as a linked entry, not a new original.
+  Texts under 160 characters: quoting optional (no forced prompt).
+  Threshold configurable by admin.
+- "Find quote" command: user types a command (e.g. /quote topic),
+  the system searches public/permitted texts (MySQL FULLTEXT),
+  shows matches with author, and inserts the chosen text with a
+  quote block crediting the author. Respect the author's
+  privacy and premium settings (premium text can't be pulled
+  without payment).
+- Scope setting (admin): origin tracking on public content always;
+  on private chats only if enabled per user.
+- Run fingerprinting on cron/queue, not inside the upload
+  request, so shared-hosting limits aren't hit.
+
+10. WALLET & COINS
+- Coin wallet per user; double-entry ledger (every transaction has
+  a debit and credit, immutable, auditable). Never store only
+  a balance field.
+- Buy coins via payment gateway with webhook verification and
+  idempotency (no double crediting). Coin price and packages set
+  by admin.
+- Spend: unlock premium content, join premium groups, tips.
+- Creator earnings: coins credited to creator minus admin-set
+  platform commission %. Withdrawal requests with admin approval,
+  minimum payout, and payout details. Refund/chargeback handling.
+- Transaction history, receipts, spending/earning dashboard.
+- Fraud controls: rate limits, suspicious activity flags,
+  admin freeze of a wallet.
+- Admin can toggle monetization on/off globally or for selected
+  users (same feature-flag system).
+
+11. PREMIUM CONTENT
+- A creator can set a coin price (or free) on: viewing their
+  profile, status, a post, a podcast, a single video/image, or
+  all videos / all images (bundle unlock).
+- Pay once to unlock (permanent) or optional time-limited
+  access. Show a clear locked preview with price and Unlock
+  button.
+- Enforcement server-side: media delivered only through
+  authorized, expiring URLs; locked files never in public paths.
+- Optional watermark with viewer's username on premium media.
+- Creator analytics: unlocks, earnings per item.
+
+12. GROUPS (EXTENDED)
+- Premium groups: admin sets a join price; paying joins the
+  group and credits the admin's wallet (minus commission). Option
+  for free join with premium areas inside.
+- Group structure: general chat, sub-groups/breakout chats (with
+  their own members and permissions), podcast section, media
+  library (images/videos/audio, with premium option), group
+  announcements.
+- Group profile: name, photo, description, rules, member list and
+  member summary (counts, roles, join trends). This replaces the
+  "likes list and summary" used on user profiles. Users keep a
+  separate followers/likes summary on their own profile.
+- Group roles: owner, admins, moderators, members; per-role
+  permissions; remove/ban members and refund policy for premium.
+
+UI/UX REQUIREMENTS (important)
+- Before coding, the developer delivers wireframes and a
+  clickable prototype (Figma or similar) for approval.
+- Simple, consistent navigation: bottom tab bar on mobile
+  (Chats, Status, Feed, Groups, Wallet/Profile), sidebar on
+  desktop. Maximum 2-3 taps to any main action.
+- One clear primary action per screen; consistent icons and labels;
+  no hidden features. Search everywhere.
+- Clear markers for premium (coin icon + price), "first shared
+  by", and disputed items. Plain-language messages for locked
+  content, payment, and errors.
+- Onboarding walkthrough, empty states, loading states,
+  accessibility (contrast, font scaling, keyboard use), dark mode.
+- Test the prototype with 5 real users before development.
+
+ADDITIONAL TABLES
+origin_records, content_fingerprints, origin_links, disputes,
+quote_links, wallets, ledger_entries, coin_packages, payments,
+withdrawals, premium_items, unlocks, group_members, subgroups,
+group_media, group_podcasts.
+
+ADDITIONAL ACCEPTANCE CRITERIA
+- Re-uploading a known image or file shows the original uploader
+  and links to the original without duplicating storage.
+- Text 75%+ similar triggers the rephrase/quote prompt; quoted
+  text is saved as a link to the original.
+- Ledger always balances; webhook replays never double-credit.
+- A locked item cannot be fetched without payment, even with a
+  direct URL.
+- Joining a premium group deducts coins and credits the owner
+  correctly.
+
+13. COMMISSIONS, REFERRALS & COIN TRANSFERS
+- Admin-configurable commission rules, stored in the database, never
+  hardcoded: percentage and/or fixed fee, per sale type (premium
+  profile, post, video bundle, group join, tip, transfer, etc.),
+  with a global default and per-type or per-creator overrides.
+- Every sale is split by the ledger: creator share, platform
+  commission (to admin wallet), referrer commission. Show the
+  creator the exact breakdown before they set a price.
+- Coins use sub-units (e.g. 1 coin = 100 units); one documented
+  rounding rule; commission rules can have a minimum amount.
+- Referral program: unique referral link/code, commission % and
+  duration set by admin (e.g. first 12 months, or lifetime, or
+  first N purchases), pending vs approved earnings, anti-abuse
+  checks (same device/IP, self-referral, fake accounts).
+- Coin transfers between users: optional fee, daily/monthly limits,
+  minimum amount, confirmation with PIN or password, receipts,
+  reversal only by admin. Can be disabled or limited to selected
+  users.
+- Changing a rule affects only future sales, with a history of rule
+  changes in the audit log.
+
+14. ADMIN CONFIGURATION (everything configurable)
+- A settings registry: every module, sub-feature, limit, price,
+  threshold, and text is a setting with a default, a type, and a
+  scope (global / group of users / single user).
+- Each feature has an on/off switch plus allowed-users scope, as
+  already specified; the same engine controls limits (file size,
+  group size, message length, upload quotas, similarity threshold,
+  withdrawal minimums).
+- Settings changes take effect without code changes, are cached,
+  versioned, and logged (who, when, old value, new value) with
+  one-click rollback.
+- Maintenance mode, announcement banners, and a kill switch per
+  feature for emergencies.
+
+15. ADMIN ANALYTICS DASHBOARD
+- Date range filter and comparison to the previous period on every
+  view; export to CSV/PDF; scheduled email reports.
+- Business: active users (daily/weekly/monthly), signups, retention
+  and churn, conversion to paying users, coin sales, revenue,
+  commissions earned, referral payouts, creator payouts, refunds,
+  coin liability (coins in circulation vs cash received), ARPU,
+  top creators, top premium items and groups.
+- Profitability: revenue minus costs (hosting, storage, bandwidth,
+  TURN, payment gateway fees, SMS/email) entered by admin;
+  profit per feature, per month, and per user segment.
+- Engagement: messages, calls (minutes), posts, comments, status
+  views, feature usage ranking, peak hours.
+- Resource usage: storage by feature and by user, bandwidth,
+  requests/min, slow queries, API response times, error rates,
+  cron job status, TURN minutes, cost per active user, and
+  alerts when a limit (host entry processes, disk, DB size) is
+  near.
+- Trust and safety: reports, disputes, flagged duplicates, bans,
+  suspected fraud (referral abuse, chargebacks).
+- Every chart has a plain-language insight line (e.g. "Video storage
+  grew 40% but earns 3% of revenue") and a drill-down to the
+  underlying records.
+- Dashboards must be fast on shared hosting: pre-aggregate into
+  summary tables by cron; never run heavy queries on live tables.
+
+16. COIN PURCHASE & PEER COIN TRADING
+- Buy coins on-platform via the payment gateway (Paystack/
+  Flutterwave etc.) with webhook verification and receipts.
+- The platform does NOT buy back or sell user coins. Users may
+  trade coins privately: in a private chat, "Request coins" and
+  "Send coins" cards; the receiver confirms; cash is paid outside
+  the platform.
+- Safety: persistent banner on trade cards ("The platform does not
+  hold cash or mediate trades; only trade with people you trust"),
+  confirmation PIN, receipts in both chats, new-account limits
+  (account age, daily cap), admin-set fee and limits, and a
+  "Report scam" button on every transfer card.
+- Admin can disable or restrict to selected users. All transfers
+  appear in the ledger.
+
+17. USER REPORTING (spam and malpractice)
+- Report any user, message, post, comment, status, group, podcast,
+  or media from a visible menu (max 3 taps).
+- Categories (admin-editable): spam, scam/fraud (incl. coin-trade
+  scams), harassment/bullying, hate speech, impersonation/fake
+  account, nudity/sexual content, violence/threats, child safety
+  (highest priority), illegal goods/services, copyright/ownership
+  violation (links to the dispute process), misinformation,
+  unwanted ads/broadcast abuse, other.
+- Optional note and evidence. In E2E chats, reporting shares only
+  the messages the reporter chooses to submit, clearly labeled.
+- Option to block the user at the same time. Reporter gets an
+  outcome notification.
+- Admin queue: priority levels, filters, report history per user,
+  actions (warn, mute, restrict features, suspend, ban, remove
+  content, freeze wallet), appeals, auto-escalation when several
+  reports arrive within a set time, protection against false-
+  report abuse, and an audit log.
+
+18. ENCRYPTION INDICATORS (shield icon)
+- Green shield: content is end-to-end encrypted. Deep yellow
+  shield: not end-to-end encrypted (transport encryption only).
+- Shown on chat headers, call screens, group/broadcast/status/feed
+  screens, and premium content.
+- Tapping opens a plain-language sheet: what is protected, who can
+  read it, what is not protected, what happens if you lose your
+  keys, and a link to the user's guide. Text editable by admin.
+- v1 E2E scope: 1-on-1 chats (text, media, voice notes) and calls.
+  Client-side crypto (Web Crypto/libsodium), keys generated on the
+  device, encrypted key backup with password or recovery key,
+  device verification (safety number/QR). Server stores only
+  ciphertext for these chats.
+- The indicator must be driven by a per-feature setting, so it is
+  always truthful.
+
+19. LEGAL & GUIDANCE PAGES
+- Pages: Terms & Conditions, Privacy Policy, Community Guidelines,
+  Coin & Wallet Terms (including the off-platform trade
+  disclaimer), User's Guide / Help Center (searchable, with
+  screenshots and short how-tos), alongside the welcome tour.
+- Admin editor with versioning and a locked "default version" that
+  can be restored at any time.
+- Users accept the terms at sign-up; re-acceptance is required
+  when admin publishes a major version. Store version and
+  timestamp of each acceptance.
+- Default text to be reviewed by a qualified lawyer.
+
+20. USABILITY FEATURES (all admin-configurable)
+- Speed and low data: lightweight pages, image compression,
+  data-saver mode, queued retry on poor networks.
+- Easy sign-up: phone/email with one-time code, optional contact
+  discovery, profile set up in about a minute.
+- Chat comforts: reactions, replies, pinned chats, archive, mute,
+  starred messages, link previews, drafts, scheduled messages,
+  chat export/backup.
+- Notification control per chat, group, and feature, with quiet
+  hours.
+- Discovery: Explore page with trending creators, categories,
+  groups, and search.
+- Creator tools: shareable profile link, free previews, bundles,
+  tips, pinned content, personal earnings analytics.
+- Trust: verified badges, clear refund rules, "how pricing works"
+  page, easy block/report.
+- Onboarding walkthrough, empty states, in-app support chat.
+- Multiple interface languages and local payment methods (cards,
+  bank transfer, USSD).
+- Installable PWA with offline reading of recent chats.
+
+ADDITIONAL TABLES
+reports, report_categories, report_actions, appeals, trade_requests,
+page_versions, page_acceptances, encryption_keys (public keys and
+encrypted backups only), device_keys, help_articles, languages,
+notification_settings.
+
+ADDITIONAL ACCEPTANCE CRITERIA
+- Server database contains no readable text for E2E chats.
+- Shield color always matches the feature's real encryption state.
+- Every report category reaches the admin queue; child-safety
+  reports are flagged highest priority.
+- A user cannot use the app until the current terms are accepted;
+  "restore default" returns the original wording.
+- A trade card shows the warning banner and a working
+  "Report scam" button.
+ADDED IN THE THIRD WAVE (2026-11-29)
+- The public profile of a person carries four tabs: the posts, the
+  statuses that have not expired, the media sorted into images, videos
+  and podcasts (audio), and the groups the person belongs to. The
+  statuses open in the same full-screen viewer as the Status page.
+- The visibility of the profile follows the visibility of the whole
+  application: a status keeps the audience it was published with, the
+  media of the posts for the contacts is only shown to contacts, and a
+  group that is not public is only shown to the people who are in it.
+- A post can be priced in coins by a verified member, with the
+  lifetime access or the one time access that expires after a number
+  of hours. The billing can be changed or removed while the post is
+  edited. The lock is only shown on a post that really costs coins.
+- Every post, status and comment can be corrected by its author, and
+  the app shows an "edited" notice. The notice is only added when the
+  text really changes.
+- "Message" on a profile and on the friends list opens the
+  conversation with that person. No conversation identifier is asked
+  for anywhere in the interface.
+- The layout on a wide screen is a desktop layout: a reading column
+  with a second column beside it, more than one column for the cards,
+  and icons instead of words. The phone layout is unchanged below
+  1280 pixels.

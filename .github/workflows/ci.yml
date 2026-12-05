@@ -1,0 +1,106 @@
+name: JiSo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  sqlite:
+    name: The suite on SQLite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_sqlite, curl, mbstring, gd, fileinfo
+          coverage: none
+
+      - name: The suite
+        env:
+          APP_KEY: testkey000000000000000000000000000000
+          DB_DRIVER: sqlite
+          DB_PATH: /tmp/jiso-test.db
+        run: php backend/tests/run.php
+
+      - name: The mobile contract
+        env:
+          APP_KEY: testkey000000000000000000000000000000
+          DB_DRIVER: sqlite
+          DB_PATH: /tmp/jiso-test.db
+        run: php backend/tests/run.php mobile
+
+  mysql:
+    name: The suite on MariaDB
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: jiso_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, pdo_sqlite, curl, mbstring, gd, fileinfo
+          coverage: none
+
+      # The MySQL migrations are never read by the SQLite suite, so a
+      # statement that only another database accepts has to be caught here.
+      - name: The suite
+        env:
+          APP_KEY: testkey000000000000000000000000000000
+          NEXA_TEST_DRIVER: mysql
+          NEXA_TEST_DB_HOST: 127.0.0.1
+          NEXA_TEST_DB_PORT: '3306'
+          NEXA_TEST_DB_NAME: jiso_test
+          NEXA_TEST_DB_USER: root
+          NEXA_TEST_DB_PASS: root
+          DB_DRIVER: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_NAME: jiso_test
+          DB_USER: root
+          DB_PASS: root
+        run: php backend/tests/run.php
+
+  sql:
+    name: The SQL of the migrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Every statement must be one MySQL accepts
+        run: python3 backend/tests/sqlcheck.py
+
+  crypto:
+    name: The encryption of the phone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # The port of the encryption of the browser is checked against the
+      # WebCrypto of Node: the two must agree byte for byte.
+      - name: The parity of the encryption
+        run: node backend/tests/e2e_parity.mjs

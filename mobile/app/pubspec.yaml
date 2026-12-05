@@ -1,0 +1,55 @@
+name: jiso
+description: "JiSo - the native mobile client for the JiSo chat platform."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Networking, state and storage.
+  http: ">=1.2.0 <2.0.0"
+  provider: ">=6.1.0 <7.0.0"
+  shared_preferences: ">=2.2.0 <3.0.0"
+  flutter_secure_storage: ">=9.0.0 <10.0.0"
+  sqflite: ">=2.3.0 <3.0.0"
+  path: ">=1.8.0 <2.0.0"
+  path_provider: ">=2.1.0 <3.0.0"
+  uuid: ">=4.2.0 <5.0.0"
+  intl: ">=0.19.0 <0.21.0"
+
+  # Crypto. The AES-GCM part comes from the "cryptography" package. The
+  # ECDH part is written out in lib/crypto/e2ee.dart, because the web
+  # client uses the raw ECDH secret as the AES key - without a key
+  # derivation function - and a library that always derives would break
+  # the agreement between the two clients.
+  cryptography: ">=2.7.0 <3.0.0"
+
+  # Platform services.
+  app_links: ">=6.1.0 <7.0.0"
+  flutter_webrtc: ">=0.12.0 <2.0.0"
+  permission_handler: ">=11.0.0 <12.0.0"
+  geolocator: ">=12.0.0 <14.0.0"
+  image_picker: ">=1.0.0 <2.0.0"
+  local_auth: ">=2.2.0 <3.0.0"
+  connectivity_plus: ">=6.0.0 <7.0.0"
+
+  # Android push transport only. The token that arrives here is handed to
+  # the PHP backend, which calls FCM HTTP v1 itself - no vendor SDK is
+  # used to send anything.
+  firebase_core: ">=3.0.0 <4.0.0"
+  firebase_messaging: ">=15.0.0 <16.0.0"
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ">=4.0.0 <6.0.0"
+
+flutter:
+  uses-material-design: true

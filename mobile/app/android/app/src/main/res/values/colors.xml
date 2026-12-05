@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The brand colour of JiSo. -->
+    <color name="launch_background">#FC037F</color>
+    <color name="brand">#FC037F</color>
+    <color name="brand_ink">#C4006B</color>
+</resources>

@@ -1,0 +1,69 @@
+/* =====================================================================
+   Business module.
+   The shop-front, its catalogue, its records and its documents.
+   Every class is prefixed "biz-" so it cannot collide with the rest.
+   ===================================================================== */
+
+.biz-switcher {
+  display: flex; gap: 8px; align-items: stretch; overflow-x: auto;
+  padding-bottom: 2px; scrollbar-width: thin;
+}
+.biz-switch {
+  flex: none; display: flex; flex-direction: column; gap: 2px; align-items: flex-start;
+  min-width: 130px; padding: 10px 12px; cursor: pointer;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  text-align: left; font: inherit;
+}
+.biz-switch:hover { background: var(--surface-2); }
+.biz-switch--active { border-color: var(--accent); background: var(--accent-soft); }
+.biz-switch__name { font-size: .9rem; font-weight: 650; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.biz-tabs {
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.biz-tab {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 12px; cursor: pointer; font: inherit; font-size: .84rem;
+  color: var(--text-muted); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+}
+.biz-tab:hover { color: var(--text); }
+.biz-tab--active { background: var(--accent); color: var(--accent-contrast); border-color: transparent; }
+.biz-tabs--sub .biz-tab { background: transparent; border-color: transparent; padding: 6px 10px; }
+.biz-tabs--sub .biz-tab--active { background: var(--accent-soft); color: var(--accent); }
+
+.biz-panel { display: block; }
+
+.biz-details {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+.biz-detail { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.biz-detail .small { overflow-wrap: anywhere; }
+
+.biz-counters {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 8px; padding-top: 4px;
+}
+.biz-counter {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 10px 6px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  text-align: center;
+}
+.biz-counter__value { font-size: 1.1rem; font-weight: 700; line-height: 1.1; }
+
+/* The public page of a business. It is server rendered, so it carries its
+   own small stylesheet inside the page as well. */
+.biz-public { max-width: 760px; margin: 0 auto; padding: 16px; }
+.biz-public__head { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.biz-public__cover { width: 100%; height: 170px; object-fit: cover; border-radius: var(--radius); }
+.biz-public__logo { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid var(--surface); }
+.biz-public__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.biz-public__item { padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+@media (max-width: 420px) {
+  .biz-counters { grid-template-columns: repeat(3, 1fr); }
+  .biz-switch { min-width: 112px; }
+}

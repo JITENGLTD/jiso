@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JiSo</title>
+<meta name="description" content="JiSo - private messaging, status, feed, groups and coins.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fc037f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12070e" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JiSo">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="/assets/img/favicon.png">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/assets/css/business.css">
+<link rel="stylesheet" href="/assets/css/ads.css">
+<link rel="stylesheet" href="/assets/css/governance.css">
+</head>
+<body>
+<a class="skip-link" href="#main-view">Skip to main content</a>
+
+<!-- First paint does not wait for the API: the boot mark is pure CSS. -->
+<div id="boot" class="boot" role="status" aria-live="polite">
+  <div class="boot__mark" aria-hidden="true"></div>
+  <p class="boot__text">Starting JiSo&hellip;</p>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside id="sidebar" class="sidebar" aria-label="Main navigation"></aside>
+  <div class="app__body">
+    <header id="topbar" class="topbar"></header>
+    <main id="main-view" class="view" tabindex="-1"></main>
+  </div>
+  <nav id="tabbar" class="tabbar" aria-label="Main sections"></nav>
+</div>
+
+<div id="overlays" class="overlays"></div>
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+<noscript>
+  <div class="noscript">JiSo needs JavaScript to run. Please enable it and reload the page.</div>
+</noscript>
+
+<script type="module" src="/assets/js/app.js"></script>
+</body>
+</html>

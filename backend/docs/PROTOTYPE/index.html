@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JiSo - wireframe prototype</title>
+<style>
+  :root{
+    --ink:#10151c; --muted:#5b6674; --line:#dfe3e8; --bg:#f0f2f5; --card:#fff;
+    --accent:#fc037f; --accent-ink:#c4006b; --accent-soft:#ffe6f2; --green:#167a3c; --green-soft:#dff3e5;
+    --amber:#8a6100; --amber-soft:#fdf1d6; --danger:#d32f2f; --danger-soft:#fdeaea;
+    --w:380px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#eceff3}
+  header.doc{padding:18px 24px;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+  header.doc h1{margin:0;font-size:17px;display:flex;align-items:center;gap:9px}
+  header.doc h1 img{width:26px;height:26px;border-radius:7px;display:block}
+  header.doc p{margin:0;color:var(--muted);font-size:13px}
+  header.doc nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  header.doc nav button{font:inherit;font-size:12px;padding:6px 11px;border:1px solid var(--line);background:#fff;border-radius:999px;cursor:pointer}
+  header.doc nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .stage{display:flex;gap:26px;padding:26px;flex-wrap:wrap;align-items:flex-start}
+  .frame{background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(16,24,40,.12);overflow:hidden;width:var(--w);border:1px solid #d7dbe0}
+  .frame h2{margin:0;padding:12px 16px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);background:#fafbfc}
+  .screen{height:620px;display:flex;flex-direction:column;background:var(--bg);position:relative}
+  .topbar{background:#fff;border-bottom:1px solid var(--line);padding:12px 14px;display:flex;gap:10px;align-items:center;flex:0 0 auto}
+  .topbar .t{font-weight:650}
+  .topbar .s{font-size:12px;color:var(--muted)}
+  .spacer{flex:1}
+  .avatar{width:38px;height:38px;border-radius:50%;background:#dfe3e8;flex:0 0 auto;display:grid;place-items:center;font-size:12px;color:#5b6570;font-weight:600}
+  .avatar.lg{width:64px;height:64px;font-size:18px}
+  .iconbtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;font-size:14px;cursor:pointer}
+  .list{overflow:auto;flex:1}
+  .row{display:flex;gap:11px;padding:11px 14px;background:#fff;border-bottom:1px solid var(--line);align-items:center;cursor:pointer}
+  .row:hover{background:#fafbfc}
+  .row .nm{font-weight:600}
+  .row .pv{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .col{min-width:0;flex:1}
+  .badge{background:var(--accent);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;font-weight:700}
+  .time{font-size:11px;color:var(--muted)}
+  .bubbles{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:#eef1f4}
+  .bubble{max-width:74%;padding:8px 11px;border-radius:12px;background:#fff;box-shadow:0 1px 1px rgba(16,24,40,.08);font-size:13.5px}
+  .bubble.me{align-self:flex-end;background:var(--accent-soft)}
+  .bubble .meta{font-size:10.5px;color:var(--muted);margin-top:3px;display:flex;gap:5px;justify-content:flex-end}
+  .composer{flex:0 0 auto;background:#fff;border-top:1px solid var(--line);padding:9px 10px;display:flex;gap:8px;align-items:center}
+  .composer .in{flex:1;border:1px solid var(--line);border-radius:20px;padding:8px 12px;color:var(--muted);font-size:13px}
+  .tabs{flex:0 0 auto;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .tabs div{flex:1;text-align:center;font-size:10.5px;color:var(--muted)}
+  .tabs div b{display:block;font-size:17px;line-height:1.3}
+  .tabs div.on{color:var(--accent-ink)}
+  .side{width:96px;background:#fff;border-right:1px solid var(--line);padding:10px 6px;flex:0 0 auto}
+  .side a{display:block;padding:9px 6px;border-radius:8px;font-size:12px;color:var(--muted);text-decoration:none;cursor:pointer}
+  .side a.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+  .pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600}
+  .pill.green{background:var(--green-soft);color:var(--green)}
+  .pill.amber{background:var(--amber-soft);color:var(--amber)}
+  .pill.coin{background:#fff4d6;color:#8a6100}
+  .pill.danger{background:var(--danger-soft);color:var(--danger)}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px}
+  .card h4{margin:0 0 6px;font-size:13.5px}
+  .muted{color:var(--muted);font-size:12.5px}
+  .field{margin:9px 0}
+  .field label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px}
+  .field div{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px;background:#fff}
+  .btn{display:inline-block;background:var(--accent);color:#fff;border-radius:9px;padding:9px 14px;font-size:13px;font-weight:600;text-align:center}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.danger{background:var(--danger)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+  .stat b{display:block;font-size:19px}
+  .stat span{font-size:11px;color:var(--muted)}
+  .banner{background:var(--amber-soft);color:var(--amber);padding:8px 12px;font-size:12px;border-bottom:1px solid #f0e0b0}
+  .callstage{flex:1;background:#1c2024;display:grid;place-items:center;position:relative;color:#c9d1d9}
+  .callstage .pipl{position:absolute;width:110px;height:150px;border-radius:10px;background:#30363d;right:12px;bottom:12px;display:grid;place-items:center;font-size:11px;color:#8b949e}
+  .callctl{flex:0 0 auto;background:#1c2024;padding:14px;display:flex;justify-content:center;gap:14px}
+  .callctl div{width:46px;height:46px;border-radius:50%;background:#30363d;display:grid;place-items:center;font-size:17px}
+  .callctl div.off{background:var(--danger)}
+  .callctl div.end{background:var(--danger)}
+  .story{display:flex;gap:10px;padding:12px;overflow:auto}
+  .story .it{width:66px;text-align:center;font-size:10.5px}
+  .story .ring{width:62px;height:62px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;margin:0 auto 4px}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:16px;box-shadow:0 -6px 20px rgba(16,24,40,.16)}
+  .sheet h4{margin:0 0 2px}
+  .sheet .sub{font-size:11px;color:var(--muted);margin-bottom:8px}
+  .sheet .group{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+  .sheet .item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+  .sheet .item .ic{width:26px;height:26px;border-radius:8px;background:#eef1f4;display:grid;place-items:center;font-size:13px;flex:0 0 auto}
+  .sheet .item .lbl{font-size:13px}
+  .sheet .item .hint{font-size:11px;color:var(--muted)}
+  .sheet .cancel{margin-top:10px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:9px;font-size:13px}
+  .tabbar-desktop{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff}
+  .tabbar-desktop a{padding:6px 12px;border-radius:8px;font-size:12.5px;color:var(--muted);cursor:pointer;text-decoration:none}
+  .tabbar-desktop a.on{background:var(--ink);color:#fff}
+  .sostabs{display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line)}
+  .sostabs div{flex:1;text-align:center;padding:7px 0;border-radius:9px;border:1px solid var(--line);font-size:12.5px;color:var(--muted);cursor:pointer}
+  .sostabs div.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12.5px;cursor:pointer}
+  .chip.on{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+  .cover{display:flex;gap:8px;align-items:flex-start;background:#f4f6f8;border-radius:9px;padding:9px 11px;margin:8px 0;font-size:12.5px}
+  .testbox{display:flex;gap:8px;align-items:flex-start;border:1px dashed #d9a441;border-radius:9px;padding:9px 11px;margin:8px 0;font-size:12.5px}
+  .sosbtn{margin-top:10px;border-radius:14px;background:var(--danger);color:#fff;text-align:center;padding:18px 12px;font-size:38px;font-weight:800;letter-spacing:.06em;cursor:pointer}
+  .sosbtn span{display:block;font-size:12px;font-weight:500;letter-spacing:0;opacity:.92;margin-top:4px}
+  .holdbar{height:8px;border-radius:999px;background:#eceff3;overflow:hidden;margin-top:8px}
+  .holdbar i{display:block;height:100%;width:0;background:var(--danger)}
+  .legend{max-width:1000px;margin:0 auto;padding:0 26px 40px}
+  .legend h3{margin:22px 0 6px}
+  .legend li{margin:3px 0}
+  code{background:#eef1f4;padding:1px 5px;border-radius:5px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <div>
+    <h1><img src="../../public/assets/img/logo.png" alt="JiSo">JiSo - wireframe prototype</h1>
+    <p>Click any screen in the strip below, or tap the frames themselves. Low fidelity on purpose: structure and flow, not colour.</p>
+  </div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage" id="stage"></div>
+
+<section class="legend">
+  <h3>How to read these frames</h3>
+  <ul>
+    <li><span class="pill green">green shield</span> = end-to-end encrypted (1-on-1 chats and calls only).</li>
+    <li><span class="pill amber">amber shield</span> = transport encryption only (groups, feed, status, wallet).</li>
+    <li><span class="pill coin">coin icon + price</span> = premium content that must be unlocked.</li>
+    <li><span class="pill danger">first shared by</span> = the content already exists; the original is linked, never duplicated.</li>
+    <li>A <span class="pill danger">disputed</span> marker means an ownership claim is open.</li>
+  </ul>
+
+  <h3>Navigation rules</h3>
+  <ul>
+    <li>Mobile: a bottom tab bar with <b>Chats, Status, Feed, Groups, You</b>. Wallet and Settings live behind <b>You</b>.</li>
+    <li>Desktop: the same destinations in a left sidebar.</li>
+    <li>No main action is more than three taps away. One primary action per screen.</li>
+  </ul>
+
+  <h3>Decisions this prototype locks in</h3>
+  <ul>
+    <li>The conversation list and the conversation pane are one screen on mobile (pane slides over the list) and two columns on desktop.</li>
+    <li>Encryption state is shown once, in the chat header, and always comes from the server.</li>
+    <li>Premium content shows a locked preview with the price and an Unlock button - never a broken image.</li>
+    <li>Coin trades always carry the warning banner; the scam report button is part of the card, not a menu.</li>
+    <li>When a feature is switched off, its affordance disappears - the button, the tab entry and the menu item.</li>
+  </ul>
+
+  <h3>Open questions for review</h3>
+  <ul>
+    <li>Should the Groups tab be a top-level tab, or live inside <b>Chats</b> as a filter? Prototype assumes its own tab.</li>
+    <li>Should the feed live inside the Chats tab on very small screens? Prototype assumes its own tab.</li>
+    <li>Do we need a separate Notifications tab, or is a bell in the header enough? Prototype assumes a bell.</li>
+  </ul>
+</section>
+
+<script>
+const SCREENS = {
+  chats: {
+    title: 'Chats', tab: 'chats',
+    html: `
+      <div class="topbar">
+        <div class="avatar">A</div><div><div class="t">Your name</div><div class="s">JiSo</div></div>
+        <div class="spacer"></div>
+        <div class="iconbtn">&#128222;</div><div class="iconbtn">&#128269;</div><div class="iconbtn">&#9993;</div>
+      </div>
+      <div class="row"><div class="iconbtn" style="width:100%;border-radius:10px">&#128269; Search messages</div></div>
+      <div class="list">
+        <div class="row"><div class="avatar">P</div><div class="col"><div class="nm">Priya <span class="pill green" style="font-size:9px">E2E</span></div><div class="pv">Voice note - 0:14</div></div><div class="time">09:41</div><span class="badge">2</span></div>
+        <div class="row" style="background:#fafbfc"><div class="avatar">D</div><div class="col"><div class="nm">Design team <span class="pill" style="background:#eceff3;color:#57606a">Group</span></div><div class="pv">Amina: pushed the new icons</div></div><div class="time">09:12</div></div>
+        <div class="row"><div class="avatar">K</div><div class="col"><div class="nm">Ken <span class="pill amber" style="font-size:9px">&#128737; not E2E</span></div><div class="pv">You: see you tomorrow</div></div><div class="time">Yesterday</div></div>
+        <div class="row"><div class="avatar">S</div><div class="col"><div class="nm">Sofia</div><div class="pv">Photo</div></div><div class="time">Yesterday</div></div>
+        <div class="row"><div class="avatar">M</div><div class="col"><div class="nm">Mum</div><div class="pv">Call - missed</div></div><div class="time">Mon</div></div>
+      </div>
+      <div class="composer"><div class="iconbtn" style="font-size:18px">+</div></div>`,
+    tabs: true
+  },
+  conversation: {
+    title: 'Conversation', tab: 'chats',
+    html: `
+      <div class="topbar">
+        <div class="iconbtn">&#8592;</div><div class="avatar">P</div>
+        <div><div class="t">Priya</div><div class="s"><span class="pill green" style="font-size:9px">&#128737; End-to-end encrypted</span></div></div>
+        <div class="spacer"></div><div class="iconbtn">&#128222;</div><div class="iconbtn">&#8942;</div>
+      </div>
+      <div class="bubbles">
+        <div class="bubble">Morning! Did the numbers land?<div class="meta">09:32 ✓✓</div></div>
+        <div class="bubble me">Yes, all three.<div class="meta">09:33 ✓✓</div></div>
+        <div class="bubble"><div class="muted" style="font-size:10px">Reply to &ldquo;Did the numbers land?&rdquo;</div>Yes, all three.<div class="meta">09:33 ✓✓</div></div>
+        <div class="bubble me">Voice note - 0:14<div class="meta">09:40 ✓✓</div></div>
+        <div class="bubble"><span style="font-size:15px">👍</span> <span style="font-size:15px">❤️</span><div class="meta">09:41 ✓✓</div></div>
+        <div class="bubble me">Sure - sending the file now<div class="meta">09:42 ✓✓</div></div>
+        <div class="bubble" style="background:#fff;border:1px solid var(--line)">
+          <div style="display:flex;gap:8px;align-items:center"><div class="avatar">D</div><div><b style="font-size:12px">report.pdf</b><div class="muted">1.2 MB</div></div></div>
+        </div>
+        <div class="bubble me" style="background:#fff6e5;border:1px solid #f0e0b0">
+          <b style="font-size:12px">Request 500 coins</b>
+          <div class="muted" style="margin:4px 0 6px">The platform does not hold cash or mediate trades; only trade with people you trust.</div>
+          <div class="grid2"><span class="btn ghost" style="font-size:12px;padding:6px">Decline</span><span class="btn" style="font-size:12px;padding:6px">Accept</span></div>
+          <div style="margin-top:6px"><span class="btn ghost danger" style="font-size:11px;padding:4px 8px;color:var(--danger)">Report scam</span></div>
+        </div>
+      </div>
+      <div class="composer"><div class="iconbtn">+</div><div class="in">Message Priya</div><div class="iconbtn">🎤</div><div class="iconbtn">➤</div></div>`,
+    tabs: true
+  },
+  menu: {
+    title: 'Menu of a conversation', tab: 'chats',
+    html: `
+      <div class="topbar">
+        <div class="iconbtn">&#8592;</div><div class="avatar">P</div>
+        <div><div class="t">Priya</div><div class="s"><span class="pill green" style="font-size:9px">&#128737; End-to-end encrypted</span></div></div>
+        <div class="spacer"></div><div class="iconbtn">&#128222;</div><div class="iconbtn">&#8942;</div>
+      </div>
+      <div class="bubbles" style="opacity:.5">
+        <div class="bubble">Morning! Did the numbers land?<div class="meta">09:32 ✓✓</div></div>
+      </div>
+      <div class="sheet">
+        <h4>Priya</h4>
+        <div class="sub">@priya</div>
+        <div class="group">Conversation</div>
+        <div class="item"><div class="ic">📌</div><div><div class="lbl">Pin the conversation</div><div class="hint">It stays at the top of your list.</div></div></div>
+        <div class="item"><div class="ic">🗂</div><div><div class="lbl">Archive the conversation</div><div class="hint">It leaves your list, and you can bring it back later.</div></div></div>
+        <div class="group">Safety</div>
+        <div class="item"><div class="ic">🔒</div><div><div class="lbl">Verify encryption</div><div class="hint">Compare the safety number with your contact.</div></div></div>
+        <div class="item"><div class="ic">🚩</div><div><div class="lbl" style="color:var(--danger)">Report this person</div><div class="hint">The moderators read the report.</div></div></div>
+        <div class="cancel">Cancel</div>
+      </div>`,
+    tabs: true
+  },
+  status: {
+    title: 'Status', tab: 'status',
+    html: `
+      <div class="topbar"><div class="t">Status</div><div class="spacer"></div><div class="iconbtn">✎</div><div class="iconbtn">⚙</div></div>
+      <div class="story">
+        <div class="it"><div class="ring" style="border-color:var(--line)"><div class="avatar">A</div></div>My status<div class="muted" style="font-size:10px">Add</div></div>
+        <div class="it"><div class="ring"><div class="avatar">P</div></div>Priya</div>
+        <div class="it"><div class="ring"><div class="avatar">K</div></div>Ken</div>
+        <div class="it"><div class="ring"><div class="avatar">S</div></div>Sofia</div>
+      </div>
+      <div class="list">
+        <div class="row"><div class="avatar">P</div><div class="col"><div class="nm">Priya</div><div class="pv">18 minutes ago - 4 views</div></div></div>
+        <div class="row"><div class="avatar">K</div><div class="col"><div class="nm">Ken</div><div class="pv">1 hour ago - 2 views</div></div></div>
+        <div class="row"><div class="avatar">S</div><div class="col"><div class="nm">Sofia</div><div class="pv">Yesterday</div></div></div>
+      </div>
+      <div class="composer" style="justify-content:center"><span class="muted">Tap a ring to open the story viewer</span></div>`,
+    tabs: true
+  },
+  feed: {
+    title: 'Feed', tab: 'feed',
+    html: `
+      <div class="topbar"><div class="t">Feed</div><div class="spacer"></div><div class="iconbtn">&#128269;</div></div>
+      <div class="list">
+        <div class="card">
+          <div style="display:flex;gap:10px;align-items:center"><div class="avatar">K</div><div class="col"><b>Ken</b><div class="muted">2 h - 👥 Friends</div></div><div class="iconbtn">⋯</div></div>
+          <p style="margin:10px 0">Shipped the new onboarding flow. Retention is up 12% week over week.</p>
+          <div style="border:1px solid var(--line);border-radius:10px;height:110px;display:grid;place-items:center;color:var(--muted);margin-bottom:8px">Image</div>
+          <div style="display:flex;gap:14px;color:var(--muted);font-size:12.5px"><span>👍 24</span><span>💬 6</span><span>↪ Share</span><span style="margin-left:auto">🔖</span></div>
+        </div>
+        <div class="card">
+          <div style="display:flex;gap:10px;align-items:center"><div class="avatar">S</div><div class="col"><b>Sofia</b><div class="muted">5 h - 🌐 Public</div></div><div class="iconbtn">⋯</div></div>
+          <p style="margin:10px 0">Paid for the behind-the-scenes pack.</p>
+          <div style="border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;align-items:center;gap:10px;background:#fafbfc">
+            <div class="avatar lg" style="width:44px;height:44px">🔒</div>
+            <div class="col"><b style="font-size:13px">Studio tour - full video</b><div class="muted">Locked - preview only</div></div>
+            <span class="pill coin">🪙 120</span>
+          </div>
+          <div style="margin-top:8px"><span class="btn" style="font-size:12px;padding:7px 12px">Unlock</span></div>
+        </div>
+        <div class="card" style="border-color:#f0c8c4">
+          <div style="display:flex;gap:10px;align-items:center"><div class="avatar">R</div><div class="col"><b>Rita</b><div class="muted">Yesterday</div></div></div>
+          <p style="margin:10px 0">Photo shared by <span class="pill danger">@original_photographer</span></p>
+          <div style="border:1px solid var(--line);border-radius:10px;height:90px;display:grid;place-items:center;color:var(--muted)">Image - linked to the original</div>
+          <div class="muted" style="margin-top:8px">View original - Share the original reference - Upload anyway</div>
+        </div>
+      </div>
+      <div class="composer"><div class="iconbtn">+</div><div class="in">Share something...</div><div class="iconbtn">📷</div></div>`,
+    tabs: true
+  },
+  groups: {
+    title: 'Groups', tab: 'groups',
+    html: `
+      <div class="topbar"><div class="t">Groups</div><div class="spacer"></div><div class="iconbtn">🔎</div><div class="iconbtn">+</div></div>
+      <div class="list">
+        <div class="row"><div class="avatar lg" style="width:44px;height:44px">D</div><div class="col"><div class="nm">Design team</div><div class="pv">128 members - admins 3</div><div style="margin-top:4px"><span class="pill">👥</span> <span class="pill green">🎙 Podcast</span> <span class="pill amber">📁 Library</span></div></div></div>
+        <div class="row"><div class="avatar lg" style="width:44px;height:44px">F</div><div class="col"><div class="nm">Film club <span class="pill coin">🪙 250</span></div><div class="pv">Premium group - 42 members</div><div style="margin-top:4px"><span class="pill">🔒 Paid to join</span></div></div></div>
+        <div class="row"><div class="avatar lg" style="width:44px;height:44px">R</div><div class="col"><div class="nm">Running</div><div class="pv">18 members</div><div style="margin-top:4px"><span class="pill">💬 Breakout: saturday</span></div></div></div>
+      </div>
+      <div class="card">
+        <h4>Group profile</h4>
+        <div class="muted">Description, rules, member summary (counts by role, join trend) and the announcement pin live here.</div>
+      </div>`,
+    tabs: true
+  },
+  group_detail: {
+    title: 'Group detail', tab: 'groups',
+    html: `
+      <div class="topbar"><div class="iconbtn">←</div><div class="avatar lg" style="width:40px;height:40px">D</div><div><div class="t">Design team</div><div class="s">128 members</div></div><div class="spacer"></div><div class="iconbtn">⋯</div></div>
+      <div class="list">
+        <div class="card">
+          <h4>Announcement</h4>
+          <div class="muted">Sprint review moves to Thursday 15:00. Everyone posts their update before then.</div>
+        </div>
+        <div class="card">
+          <h4>Members <span class="muted">- 3 admins, 6 moderators</span></h4>
+          <div class="grid2" style="margin-top:8px">
+            <div class="stat"><b>128</b><span>Members</span></div>
+            <div class="stat"><b>+14</b><span>Joined this month</span></div>
+            <div class="stat"><b>3</b><span>Admins</span></div>
+            <div class="stat"><b>12</b><span>Media items</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Breakout chats</h4>
+          <div class="muted">Saturday long run - 8 members - own permissions</div>
+        </div>
+        <div class="card">
+          <h4>Media library & podcasts</h4>
+          <div class="muted">Audio, images and video, with a premium option per item.</div>
+        </div>
+      </div>`,
+    tabs: true
+  },
+  wallet: {
+    title: 'Wallet', tab: 'you',
+    html: `
+      <div class="topbar"><div class="iconbtn">←</div><div class="t">Wallet</div><div class="spacer"></div><div class="iconbtn">⋮</div></div>
+      <div class="list">
+        <div class="card" style="text-align:center;background:linear-gradient(135deg,#fc037f,#c4006b);color:#fff;border:none">
+          <div class="muted" style="color:#ffe6f2">Balance</div>
+          <div style="font-size:30px;font-weight:700">1,240 🪙</div>
+          <div class="muted" style="color:#ffe6f2">≈ 12,400 units - not redeemable for cash</div>
+        </div>
+        <div style="display:flex;gap:8px;padding:0 10px">
+          <div class="stat" style="flex:1;text-align:center"><b>+300</b><span>Earned</span></div>
+          <div class="stat" style="flex:1;text-align:center"><b>-120</b><span>Spent</span></div>
+          <div class="stat" style="flex:1;text-align:center"><b>+45</b><span>Tips</span></div>
+        </div>
+        <div class="card">
+          <h4>Buy coins</h4>
+          <div class="grid2" style="margin-top:8px">
+            <div class="stat" style="text-align:center"><b>500</b><span>₦500</span></div>
+            <div class="stat" style="text-align:center;border-color:var(--accent)"><b>1,500</b><span>₦1,500 ★</span></div>
+            <div class="stat" style="text-align:center"><b>5,000</b><span>₦5,000</span></div>
+            <div class="stat" style="text-align:center"><b>15,000</b><span>₦12,000</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Transactions</h4>
+          <div class="muted">Every movement is a balanced double entry: what left, where it went, what remains.</div>
+          <div style="margin-top:8px;font-size:12.5px">Unlocked a post <span style="float:right;color:var(--green)">+80</span></div>
+          <div style="font-size:12.5px">Tip to Sofia <span style="float:right;color:var(--danger)">-25</span></div>
+          <div style="font-size:12.5px">Referral bonus <span style="float:right;color:var(--green)">+45</span></div>
+        </div>
+      </div>`,
+    tabs: true
+  },
+  payment: {
+    title: 'Ways to pay', tab: 'you',
+    html: `
+      <div class="topbar"><div class="iconbtn">&#8592;</div><div class="t">Wallet</div><div class="spacer"></div></div>
+      <div class="list" style="opacity:.5">
+        <div class="card" style="text-align:center;background:linear-gradient(135deg,#fc037f,#c4006b);color:#fff;border:none">
+          <div class="muted" style="color:#ffe6f2">Balance</div>
+          <div style="font-size:30px;font-weight:700">1,240 🪙</div>
+        </div>
+      </div>
+      <div class="sheet">
+        <h4>How do you want to pay?</h4>
+        <div class="sub">Starter · 500 coins for ₦500.</div>
+        <div class="item"><div class="ic">💳</div><div><div class="lbl">Paystack</div><div class="hint">Pay with your card. The coins are there as soon as the payment is confirmed.</div></div></div>
+        <div class="item"><div class="ic">💳</div><div><div class="lbl">Stripe</div><div class="hint">Pay with your card. The coins are there as soon as the payment is confirmed.</div></div></div>
+        <div class="item"><div class="ic">🏦</div><div><div class="lbl">Bank transfer</div><div class="hint">Pay into the account of the platform and send the receipt.</div></div></div>
+        <div class="cancel">Cancel</div>
+      </div>`
+  },
+  call: {
+    title: 'Call', tab: 'chats',
+    html: `
+      <div class="callstage">
+        <div style="text-align:center"><div style="width:84px;height:84px;border-radius:50%;background:#30363d;margin:0 auto 12px;display:grid;place-items:center;font-size:28px">P</div><div style="font-size:16px">Priya</div><div style="font-size:12px;color:#8b949e" id="calState">Connected - 00:42</div><div style="margin-top:8px"><span class="pill green">🔒 Encrypted call</span></div></div>
+        <div class="pipl">You</div>
+      </div>
+      <div class="callctl"><div>🎤</div><div>📷</div><div>🔄</div><div>🖥</div><div class="end">✆</div></div>`
+  },
+  calls: {
+    title: 'Call history', tab: 'chats',
+    html: `
+      <div class="topbar"><div class="iconbtn">&#8592;</div><div class="t">Call history</div><div class="spacer"></div></div>
+      <div class="list">
+        <div class="row"><div class="avatar">P</div><div class="col"><div class="nm">Priya</div><div class="pv">Incoming voice · 09:41</div></div><span class="pill" style="background:#eceff3;color:#57606a">Call ended</span></div>
+        <div class="row"><div class="avatar">M</div><div class="col"><div class="nm">Mum</div><div class="pv">Incoming voice · Yesterday</div></div><span class="pill amber">Missed</span></div>
+        <div class="row"><div class="avatar">K</div><div class="col"><div class="nm">Ken</div><div class="pv">Outgoing video · Mon</div></div><span class="pill" style="background:#eceff3;color:#57606a">Call ended</span></div>
+        <div class="row"><div class="avatar">S</div><div class="col"><div class="nm">Sofia</div><div class="pv">Incoming voice · Sun</div></div><span class="pill" style="background:#fdeceb;color:#b42318">Refused</span></div>
+      </div>`,
+    tabs: true
+  },
+  preflight: {
+    title: 'Pre-call check', tab: 'chats',
+    html: `
+      <div class="topbar"><div class="iconbtn">✕</div><div class="t">Check your setup</div></div>
+      <div class="list">
+        <div class="card" style="text-align:center">
+          <div class="avatar lg" style="margin:0 auto 10px;width:110px;height:110px">📷</div>
+          <div class="muted">Preview</div>
+          <div style="margin-top:10px"><span class="btn ghost" style="font-size:12px">🎥 Camera</span> <span class="btn ghost" style="font-size:12px">🎤 Mic</span></div>
+        </div>
+        <div class="card">
+          <div style="display:flex;gap:8px;align-items:center"><span style="font-size:18px">✅</span><div class="col"><b>Camera</b><div class="muted">FaceTime HD Camera</div></div></div>
+        </div>
+        <div class="card">
+          <div style="display:flex;gap:8px;align-items:center"><span style="font-size:18px">✅</span><div class="col"><b>Microphone</b><div class="muted">Built-in microphone</div></div></div>
+        </div>
+        <div class="card" style="border-color:#f0c8c4">
+          <div style="display:flex;gap:8px;align-items:center"><span style="font-size:18px">⚠️</span><div class="col"><b>Network</b><div class="muted">We could not reach the relay server. Calls may fail on this network.</div></div></div>
+        </div>
+      </div>
+      <div class="composer"><span class="btn" style="flex:1;text-align:center">Start call</span></div>`
+  },
+  profile: {
+    title: 'Profile', tab: 'you',
+    html: `
+      <div class="topbar"><div class="t">You</div><div class="spacer"></div><div class="iconbtn">⚙</div></div>
+      <div class="list">
+        <div class="card" style="text-align:center">
+          <div class="avatar lg" style="margin:0 auto 8px">A</div>
+          <b>Ada Lovelace</b><div class="muted">@ada - she/her</div>
+          <div style="margin-top:8px"><span class="pill green">✔ Verified creator</span></div>
+        </div>
+        <div class="card">
+          <div class="grid2">
+            <div class="stat" style="text-align:center"><b>1.2k</b><span>Followers</span></div>
+            <div class="stat" style="text-align:center"><b>340</b><span>Following</span></div>
+            <div class="stat" style="text-align:center"><b>128</b><span>Groups</span></div>
+            <div class="stat" style="text-align:center"><b>42</b><span>Posts</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Creator studio</h4>
+          <div class="muted">Earnings, unlocks per item, price breakdown before you set a price, shareable profile link.</div>
+        </div>
+        <div class="card">
+          <h4>Privacy</h4>
+          <div class="muted">Last seen 👥 Contacts - Photo 🌐 Everyone - Status 👥 Contacts - Add to group 👥 Contacts</div>
+        </div>
+        <div class="card">
+          <h4>Settings</h4>
+          <div class="muted">Notifications, quiet hours, language, dark mode, data saver, blocked accounts, delete account.</div>
+        </div>
+      </div>`,
+    tabs: true
+  },
+  business: {
+    title: 'Business', tab: 'you',
+    html: `
+      <div class="topbar"><div class="iconbtn">←</div><div class="t">Business</div><div class="spacer"></div><div class="iconbtn">⚙</div></div>
+      <div class="list">
+        <div class="card">
+          <div class="row"><div><b>Adeola Designs</b><div class="muted">Branding and print · Lagos</div></div>
+          <span class="pill green" style="font-size:9px">Active</span></div>
+          <div class="muted" style="margin-top:6px">adeola-designs · /b/adeola-designs</div>
+          <div style="display:flex;gap:6px;margin-top:10px">
+            <span class="btn ghost" style="font-size:12px;padding:6px">Edit</span>
+            <span class="btn ghost" style="font-size:12px;padding:6px">Submit for review</span>
+            <span class="btn ghost" style="font-size:12px;padding:6px">Open the public page</span>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Catalogue</h4>
+          <div class="muted">What you sell. The price is in naira and kobo, never in coins.</div>
+          <div style="margin-top:8px;font-size:12.5px">Business card design <span style="float:right;color:var(--green)">NGN 150.00</span></div>
+          <div style="font-size:12.5px">Logo and brand sheet <span style="float:right;color:var(--green)">NGN 500.00</span></div>
+          <div style="margin-top:8px"><span class="btn" style="font-size:12px;padding:6px">Add an item</span></div>
+        </div>
+        <div class="card">
+          <h4>Records</h4>
+          <div class="muted">Customers, staff, projects and the diary - the part a trader needs on the move.</div>
+          <div style="display:flex;gap:6px;margin-top:8px">
+            <span class="btn ghost" style="font-size:12px;padding:6px">Customers</span>
+            <span class="btn ghost" style="font-size:12px;padding:6px">Staff</span>
+            <span class="btn ghost" style="font-size:12px;padding:6px">Projects</span>
+            <span class="btn ghost" style="font-size:12px;padding:6px">Schedule</span>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Invoices and receipts</h4>
+          <div class="muted">Numbered in order, never reused.</div>
+          <div style="margin-top:8px;font-size:12.5px">INV-00021 <span style="float:right;color:var(--muted)">NGN 75,000.00</span></div>
+          <div style="font-size:12.5px">RCP-00008 <span style="float:right;color:var(--muted)">NGN 20,000.00</span></div>
+          <div style="margin-top:8px"><span class="btn" style="font-size:12px;padding:6px">Raise an invoice</span> <span class="btn ghost" style="font-size:12px;padding:6px">Download the PDF</span></div>
+        </div>
+        <div class="card">
+          <h4>Extra business profiles</h4>
+          <div class="muted">An extra profile needs an administrator to grant you a slot, and then you pay for it with coins. The grant is the decision; the payment is the money.</div>
+          <div style="margin-top:8px;font-size:12.5px">Slot 2 · granted · 5,000 <span style="float:right"><span class="btn" style="font-size:12px;padding:5px">Pay 5,000</span></span></div>
+        </div>
+      </div>`,
+    tabs: true
+  },
+
+  ads: {
+    title: 'Advertise', tab: 'you',
+    html: `
+      <div class="topbar"><div class="iconbtn">←</div><div class="t">Advertise</div><div class="spacer"></div></div>
+      <div class="list">
+        <div class="card">
+          <h4>Buy a placement</h4>
+          <div class="muted">The money comes out of your wallet. The budget is held until the ad has been shown, and the unused part comes back.</div>
+          <div style="margin-top:10px">
+            <div class="row"><div><b>Feed, first slot</b><div class="muted">100 coins per 1,000 impressions</div></div>
+            <span class="btn" style="font-size:12px;padding:6px">Buy</span></div>
+            <div class="row" style="margin-top:8px"><div><b>Profile banner</b><div class="muted">50 coins per person reached</div></div>
+            <span class="btn" style="font-size:12px;padding:6px">Buy</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Your campaigns</h4>
+          <div style="margin-top:8px;font-size:12.5px"><b>My advert</b> <span class="pill" style="background:#fff6e5;color:#8a6d1f;font-size:9px">Waiting for review</span></div>
+          <div class="muted" style="margin-top:4px">1,000 coins committed · no impression served yet</div>
+          <div style="margin-top:8px;font-size:12.5px"><b>Ramadan offer</b> <span class="pill green" style="font-size:9px">Live</span></div>
+          <div class="muted" style="margin-top:4px">4,210 impressions · 860 people reached · 31 clicks · 421 coins spent</div>
+          <div style="display:flex;gap:6px;margin-top:8px">
+            <span class="btn ghost" style="font-size:12px;padding:6px">Pause</span>
+            <span class="btn ghost" style="font-size:12px;padding:6px">End</span>
+          </div>
+        </div>
+      </div>`,
+    tabs: true
+  },
+
+  governance: {
+    title: 'Governance', tab: 'you',
+    html: `
+      <div class="topbar"><div class="iconbtn">←</div><div class="t">Elections</div><div class="spacer"></div></div>
+      <div class="list">
+        <div class="card" style="border-color:#f0e0b0;background:#fffaf0">
+          <div class="muted" style="font-size:12px">These are community elections run inside JiSo. They are not government elections and they have no legal status.</div>
+        </div>
+        <div class="card">
+          <div class="row"><div><b>Ward chair 2026</b><div class="muted">Ikeja GRA · Ward</div></div>
+          <span class="pill" style="background:#eef1f4;color:#57606a;font-size:9px">Ballot open</span></div>
+          <div class="muted" style="margin-top:6px">Secret ballot · 2 candidates · 1 vote cast</div>
+          <div style="margin-top:10px">
+            <div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)">
+              <div class="col"><b style="font-size:12.5px">Amina Bello</b><div class="muted">For the ward</div></div>
+              <span class="btn" style="font-size:12px;padding:6px">Vote</span></div>
+            <div class="row" style="padding:8px 0">
+              <div class="col"><b style="font-size:12.5px">Tunde Okafor</b><div class="muted">A better ward</div></div>
+              <span class="btn" style="font-size:12px;padding:6px">Vote</span></div>
+          </div>
+          <div class="muted" style="margin-top:8px">One person, one vote. You get a receipt that proves your ballot was recorded, never what it was.</div>
+        </div>
+        <div class="card">
+          <h4>How an election runs</h4>
+          <div class="muted">There are no parties here. A member stands as themselves, the community votes, and the result is published when the ballot closes.</div>
+          <div style="margin-top:8px;font-size:12.5px">1. Nominations open <span style="float:right;color:var(--green)">done</span></div>
+          <div style="font-size:12.5px">2. The ballot opens <span style="float:right;color:var(--green)">done</span></div>
+          <div style="font-size:12.5px">3. The ballot closes <span style="float:right;color:var(--muted)">Friday</span></div>
+          <div style="font-size:12.5px">4. The result is published <span style="float:right;color:var(--muted)">after</span></div>
+        </div>
+      </div>`,
+    tabs: true
+  },
+
+  admin: {
+    title: 'Admin', tab: 'you',
+    html: `
+      <div class="topbar"><div class="t">Admin</div><div class="spacer"></div><div class="iconbtn">⚙</div></div>
+      <div class="list">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px">
+          <div class="stat"><b>12,480</b><span>Users</span></div>
+          <div class="stat"><b>3,120</b><span>Daily active</span></div>
+          <div class="stat"><b>₦4.2m</b><span>Revenue (30d)</span></div>
+          <div class="stat"><b>18</b><span>Open reports</span></div>
+        </div>
+        <div class="card">
+          <h4>Insight</h4>
+          <div class="muted">Video storage grew 40% but earns 3% of revenue - review the media quota. <span style="color:var(--accent)">Drill down →</span></div>
+        </div>
+        <div class="card">
+          <h4>Feature flags</h4>
+          <div class="muted" style="margin:6px 0">chat.reactions <span class="pill green">ON</span> <span class="muted">everyone</span></div>
+          <div class="muted" style="margin:6px 0">feed.comments <span class="pill amber">ALLOW LIST</span> <span class="muted">12 users, 1 group</span></div>
+          <div class="muted" style="margin:6px 0">wallet.transfers <span class="pill danger">OFF</span> <span class="muted">everyone</span></div>
+          <div class="muted" style="margin:6px 0">calls.screen_share <span class="pill green">ON</span> <span class="muted">everyone</span></div>
+        </div>
+        <div class="card">
+          <h4>Report queue</h4>
+          <div class="muted" style="margin:6px 0">🔴 Child safety - @user - 3 reports - 4 min ago</div>
+          <div class="muted" style="margin:6px 0">🟠 Scam - @other - 1 report - 12 min ago</div>
+          <div class="muted" style="margin:6px 0">🟡 Spam - @third - 2 reports - 40 min ago</div>
+        </div>
+      </div>`
+  },
+  sos: {
+    title: 'Emergency SOS', tab: 'you', sostab: 'sos',
+    html: `
+      <div class="topbar"><div class="t">Emergency help</div><div class="spacer"></div><span class="pill" style="background:#eceff3;color:#57606a">Who is told</span></div>
+      <div class="list">
+        <div class="card">
+          <div class="chips">
+            <span class="chip on">Medical emergency</span>
+            <span class="chip">Security</span>
+            <span class="chip">Fire</span>
+            <span class="chip">Road accident</span>
+            <span class="chip">Flood</span>
+          </div>
+          <div class="chips">
+            <span class="chip">&#128222; Call them</span>
+            <span class="chip">&#128172; Text them</span>
+            <span class="chip on">&#128227; Call and text</span>
+            <span class="chip">&#128065; Silent</span>
+          </div>
+          <div class="muted">Call and text - both at once, the loudest way.</div>
+          <div class="chips"><span class="muted" style="align-self:center">Also tell a group:</span><span class="chip on">Design team</span><span class="chip">Family group</span></div>
+          <div class="cover">&#128101; There are 3 responders on duty around you. (searched 1 km around you)</div>
+          <div class="muted">Your position is sent with the alert.</div>
+          <div class="testbox">&#9744; Test alert - nobody is called, the ladder does not climb and the alert closes itself after five minutes.</div>
+          <div class="sosbtn">SOS<span>Hold for one second</span></div>
+          <div class="holdbar"><i></i></div>
+          <div class="muted" style="text-align:center;margin-top:6px">A tap that slips must not set off the alarm for everybody.</div>
+        </div>
+        <div class="card">
+          <h4>Who is told, in this order</h4>
+          <div class="muted" style="margin:6px 0">1 &middot; Your emergency contacts - notified the moment you raise the SOS.</div>
+          <div class="muted" style="margin:6px 0">2 &middot; Your friends - asked to come to you after 30 seconds.</div>
+          <div class="muted" style="margin:6px 0">3 &middot; Community coordinators - alerted after 60 seconds.</div>
+          <div class="muted" style="margin:6px 0">4 &middot; LGA coordinators - alerted after 90 seconds.</div>
+          <div class="muted" style="margin:6px 0">5 &middot; State coordinators - alerted after 2 minutes.</div>
+        </div>
+      </div>`
+  },
+  soslive: {
+    title: 'A running SOS', tab: 'you', sostab: 'sos',
+    html: `
+      <div class="topbar"><div class="t">Emergency help</div></div>
+      <div class="list">
+        <div class="card" style="border-color:#f0c8c4">
+          <div style="display:flex;align-items:center;gap:8px"><b>Your SOS is running</b><span class="spacer"></span><span class="pill danger">00:42</span></div>
+          <div class="muted">Medical Emergency &middot; now</div>
+          <div style="margin-top:6px"><span class="pill" style="background:#eceff3;color:#57606a">Call and text</span></div>
+          <div class="muted" style="margin-top:8px">Your contacts were told first. The next people on the list are alerted automatically when nobody answers.</div>
+        </div>
+        <div class="card">
+          <h4>The responders near you</h4>
+          <div class="muted" style="margin:6px 0">Amina - 340 m away &middot; north &middot; about 7 min <span class="pill green">On the way</span></div>
+          <div class="muted" style="margin:6px 0">Tunde - 900 m away &middot; east <span class="pill amber">Coming</span></div>
+        </div>
+        <div class="card">
+          <h4>The three answers</h4>
+          <div class="muted" style="margin:4px 0 8px">What you tell the person in trouble when the alert reaches you.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn">I&#39;m responding</span><span class="btn ghost">Can&#39;t help</span><span class="btn ghost">Call them</span></div>
+        </div>
+        <div class="card">
+          <h4>The numbers of your area</h4>
+          <div class="muted" style="margin:6px 0"><b>Lagos Island General Hospital</b> <span class="pill" style="background:#eceff3;color:#57606a">hospital</span><br>&#9742; +234 800 111 2222 &middot; checked 3 days ago</div>
+          <div class="muted" style="margin:6px 0"><b>Emergency line</b> <span class="pill" style="background:#eceff3;color:#57606a">ambulance</span><br>&#9742; +234 800 333 4444 &middot; checked 1 day ago</div>
+        </div>
+        <div class="card">
+          <h4>Who has been told</h4>
+          <div class="muted" style="margin:6px 0">&#9679; Your emergency contacts - alerted</div>
+          <div class="muted" style="margin:6px 0">&#9675; Your friends - next in 18s</div>
+          <div class="muted" style="margin:6px 0">&#9675; Community coordinators - waiting</div>
+        </div>
+      </div>`
+  },
+  request: {
+    title: 'Request support', tab: 'you', sostab: 'request',
+    html: `
+      <div class="topbar"><div class="t">Request support</div></div>
+      <div class="list">
+        <div class="card">
+          <h4>Ask for something specific</h4>
+          <div class="muted">Blood, medicine, food or a lift is not an emergency. Describe it properly and the coordinators of your area will find the help - without setting off the alarm for everybody.</div>
+          <div class="field"><label>What do you need?</label><div>Blood</div></div>
+          <div class="field"><label>Title</label><div>Blood type O+ for my mother</div></div>
+          <div class="field"><label>What exactly do you need?</label><div>2 units of blood type O+</div></div>
+          <div class="field"><label>How soon is it needed?</label><div>Urgent - within the hour</div></div>
+          <div class="field"><label>Who should see this request?</label><div>The community around me</div></div>
+          <div class="field"><label>Visibility</label><div>Public - anybody may answer</div></div>
+          <div class="field"><label>A photo or a voice note</label><div>Optional - attach a picture of the medicine, or record a voice note.</div></div>
+          <div class="field"><label>Do not show my name</label><div>&#9744; Only when the request is public</div></div>
+          <div style="margin-top:8px"><span class="btn" style="width:100%;box-sizing:border-box">Send the request</span></div>
+        </div>
+        <div class="card">
+          <h4>Open requests near me</h4>
+          <div class="muted" style="margin:6px 0"><b>Blood type O+ for my mother</b><br>Anonymous &middot; Urgent &middot; 2 units of blood type O+</div>
+          <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><span class="btn">I can help</span><span class="btn ghost">I cannot help</span><span class="btn ghost">Help with coins</span></div>
+        </div>
+      </div>`
+  },
+  legal: {
+    title: 'Legal & help', tab: 'you',
+    html: `
+      <div class="topbar"><div class="iconbtn">←</div><div class="t">Help & legal</div></div>
+      <div class="list">
+        <div class="card"><div class="field"><label>Search the guide</label><div>🔎 e.g. "how do I unlock a post"</div></div></div>
+        <div class="card">
+          <h4>Pages</h4>
+          <div class="muted" style="margin:6px 0">Terms and Conditions - version 1 - accepted 10 Nov</div>
+          <div class="muted" style="margin:6px 0">Privacy Policy - version 1</div>
+          <div class="muted" style="margin:6px 0">Community Guidelines - version 1</div>
+          <div class="muted" style="margin:6px 0">Coin and Wallet Terms - version 1</div>
+          <div class="muted" style="margin:6px 0">Your guide to encryption - version 1</div>
+          <div class="muted" style="margin:6px 0">User guide</div>
+        </div>
+        <div class="card">
+          <h4>What the shield means</h4>
+          <div class="muted">Green: end-to-end encrypted - only you and the other person can read it, we cannot. Amber: protected in transit only - our servers can read it while it stores and delivers it, which is what makes search and moderation possible. If you lose your device without a key backup, the encrypted history cannot be recovered by us.</div>
+        </div>
+      </div>`
+  },
+  desktop: {
+    title: 'Desktop shell', tab: null, desktop: true,
+    html: `
+      <div class="topbar"><div class="avatar">A</div><div class="t">JiSo</div><div class="spacer"></div><div class="iconbtn">🔎</div><div class="iconbtn">✎</div><div class="iconbtn">⚙</div></div>
+      <div style="display:flex;flex:1;min-height:0">
+        <div class="side">
+          <a class="on">💬 Chats</a><a>◉ Status</a><a>▤ Feed</a><a>👥 Groups</a><a>🪙 Wallet</a><a>👤 You</a><a>🛠 Admin</a>
+        </div>
+        <div style="width:270px;border-right:1px solid var(--line);background:#fff;overflow:auto">
+          <div class="row"><div class="iconbtn" style="width:100%;border-radius:10px">🔎 Search</div></div>
+          <div class="row"><div class="avatar">P</div><div class="col"><div class="nm">Priya</div><div class="pv">Voice note - 0:14</div></div><span class="badge">2</span></div>
+          <div class="row"><div class="avatar">D</div><div class="col"><div class="nm">Design team</div><div class="pv">Amina: pushed the new icons</div></div></div>
+          <div class="row"><div class="avatar">K</div><div class="col"><div class="nm">Ken</div><div class="pv">You: see you tomorrow</div></div></div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+          <div class="topbar"><div class="avatar">P</div><div><div class="t">Priya</div><div class="s"><span class="pill green" style="font-size:9px">🔒 End-to-end encrypted</span></div></div><div class="spacer"></div><div class="iconbtn">📞</div><div class="iconbtn">📷</div><div class="iconbtn">⋮</div></div>
+          <div class="bubbles">
+            <div class="bubble">Morning! Did the numbers land?<div class="meta">09:32 ✓✓</div></div>
+            <div class="bubble me">Yes, all three.<div class="meta">09:33 ✓✓</div></div>
+            <div class="bubble me">Voice note - 0:14<div class="meta">09:40 ✓✓</div></div>
+          </div>
+          <div class="composer"><div class="iconbtn">+</div><div class="in">Message Priya</div><div class="iconbtn">🎤</div><div class="iconbtn">😀</div><div class="iconbtn">➤</div></div>
+        </div>
+        <div style="width:250px;border-left:1px solid var(--line);background:#fff;padding:12px;overflow:auto">
+          <div class="avatar lg" style="margin:0 auto 8px">P</div>
+          <div style="text-align:center"><b>Priya</b><div class="muted">@priya - online</div></div>
+          <div class="card" style="margin-top:10px"><h4>Encryption</h4><div class="muted">🔒 End-to-end encrypted. Only you and Priya can read these messages. Tap for the safety number.</div></div>
+          <div class="card"><h4>Shared media</h4><div class="muted">12 photos - 3 files - 1 voice note</div></div>
+        </div>
+      </div>`
+  }
+};
+
+const TABS = [
+  ['chats','💬','Chats'], ['status','◉','Status'], ['feed','▤','Feed'],
+  ['groups','👥','Groups'], ['you','👤','You']
+];
+
+const stage = document.getElementById('stage');
+const nav = document.getElementById('nav');
+let current = 'chats';
+
+function tabsHtml(active){
+  return '<div class="tabs">' + TABS.map(t =>
+    '<div class="' + (t[0]===active?'on':'') + '"><b>'+t[1]+'</b>'+t[2]+'</div>').join('') + '</div>';
+}
+
+function sosTabsHtml(active){
+  const items = [['sos','Emergency SOS'],['request','Request Support']];
+  return '<div class="sostabs">' + items.map(i =>
+    '<div class="' + (i[0]===active?'on':'') + '">' + i[1] + '</div>').join('') + '</div>';
+}
+
+function render(key){
+  const s = SCREENS[key];
+  stage.innerHTML = `
+    <div class="frame">
+      <h2>${s.title}</h2>
+      <div class="screen">${s.sostab ? sosTabsHtml(s.sostab) : ''}${s.html}${s.tabs ? tabsHtml(s.tab) : ''}</div>
+    </div>`;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.key===key));
+}
+
+Object.keys(SCREENS).forEach(k => {
+  const b = document.createElement('button');
+  b.textContent = SCREENS[k].title;
+  b.dataset.key = k;
+  b.onclick = () => { current = k; render(k); };
+  nav.appendChild(b);
+});
+
+render(current);
+</script>
+</body>
+</html>

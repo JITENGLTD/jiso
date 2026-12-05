@@ -1,0 +1,28 @@
+# The secrets of the installation - never committed.
+.env
+.env.*
+!.env.example
+
+# What the server writes at runtime. The folders stay, with their .gitkeep.
+backend/storage/logs/*
+backend/storage/cache/*
+backend/storage/tmp/*
+backend/storage/uploads/*
+backend/storage/media/*
+backend/storage/business/*
+!backend/storage/*/.gitkeep
+
+# The archives of the delivery.
+*.zip
+jiso*.zip
+nexachat*.zip
+
+# Python.
+__pycache__/
+*.pyc
+
+# The tools of the developer.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

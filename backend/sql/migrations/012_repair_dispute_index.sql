@@ -1,0 +1,8 @@
+-- =====================================================================
+--  Migration 012 (MySQL) - repair the index of the disputes
+--
+--  MySQL never had the broken index: in MySQL the index was part of the
+--  definition of the table, and the table was created by the base schema
+--  before the migrations ran. Nothing has to be repaired here, and the
+--  file is kept so that both databases carry the same number.
+-- =====================================================================

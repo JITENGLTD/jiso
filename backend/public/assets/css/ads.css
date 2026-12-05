@@ -1,0 +1,44 @@
+/* =====================================================================
+   Advertising module.
+   The rate card, the campaigns and the performance counters.
+   Every class is prefixed "ads-".
+   ===================================================================== */
+
+.ads-price {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  color: var(--text-muted); text-align: right; min-width: 0;
+}
+
+.ads-campaign {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px; border-bottom: 1px solid var(--border);
+}
+.ads-campaign:last-child { border-bottom: 0; }
+
+.ads-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+}
+.ads-stat {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  text-align: center; min-width: 0;
+}
+.ads-stat__value { font-size: .95rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+
+/* The banner that carries an ad inside the app. */
+.ads-banner {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 12px; margin-bottom: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.ads-banner__body { flex: 1 1 auto; min-width: 0; }
+.ads-banner__title { font-size: .88rem; font-weight: 650; }
+.ads-banner__text { font-size: .8rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.ads-banner__mark { font-size: .68rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: .04em; }
+.ads-banner--hidden { display: none; }
+
+@media (max-width: 420px) {
+  .ads-stats { grid-template-columns: repeat(2, 1fr); }
+}

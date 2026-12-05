@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- The push of the messages and of the calls. -->
+    <key>aps-environment</key>
+    <string>development</string>
+
+    <!-- The links of the app: the same paths as the web client. -->
+    <key>com.apple.developer.associated-domains</key>
+    <array>
+        <string>applinks:jiso.istop.com.ng</string>
+        <string>applinks:www.jiso.istop.com.ng</string>
+    </array>
+</dict>
+</plist>

@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JiSo — Native Mobile App Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f5f0; --card:#ffffff; --line:#e9e3d6; --line-soft:#f1ece1;
+  --ink:#14171e; --ink2:#3a4256; --ink3:#7c7a72;
+  --primary:#2f6f5e; --primary-soft:rgba(47,111,94,.08);
+  --accent:#c97b3f; --accent-soft:rgba(201,123,63,.09);
+  --warn:#b06367; --warn-soft:rgba(176,99,103,.09);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:'Outfit',sans-serif; font-size:16px; line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:64px 28px 96px}
+.eyebrow{
+  font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--primary); margin-bottom:18px;
+}
+h1{
+  font-family:'DM Serif Display',serif; font-weight:400; font-size:clamp(34px,5.4vw,56px);
+  line-height:1.08; letter-spacing:-.005em; margin-bottom:22px;
+}
+.lede{font-size:19px;color:var(--ink2);max-width:74ch;margin-bottom:12px}
+.lede strong{color:var(--ink);font-weight:600}
+section{margin-top:64px}
+h2{
+  font-family:'DM Serif Display',serif; font-weight:400; font-size:clamp(25px,3.4vw,34px);
+  line-height:1.16; margin-bottom:10px; letter-spacing:-.004em;
+}
+.sub{color:var(--ink3);font-size:15px;margin-bottom:26px;max-width:76ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.wrap{padding:44px 20px 72px}.card{padding:20px 17px}section{margin-top:48px}}
+
+.verdict{
+  background:linear-gradient(180deg,#fff,var(--card));
+  border:1px solid var(--line); border-radius:18px; padding:30px 32px;
+  box-shadow:0 4px 16px -2px rgba(0,0,0,.06);
+}
+.verdict .q{font-size:12px;font-family:'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.verdict p{font-size:18px;color:var(--ink2);line-height:1.6}
+.verdict p b{color:var(--ink);font-weight:600}
+
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+thead th{
+  text-align:left;padding:11px 14px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--ink3);
+  border-bottom:1px solid var(--line);
+}
+tbody td{padding:13px 14px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+td.k{font-weight:600;color:var(--ink);width:30%}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--primary-soft);color:var(--primary);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}
+.tag{
+  display:inline-block;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600;
+  font-family:'JetBrains Mono',monospace;letter-spacing:.03em;
+}
+.tag-ok{background:var(--primary-soft);color:var(--primary)}
+.tag-part{background:var(--accent-soft);color:var(--accent)}
+.tag-no{background:var(--warn-soft);color:var(--warn)}
+
+/* stacked mobile tables */
+@media(max-width:760px){
+  table.st thead{display:none}
+  table.st tbody tr{display:block;padding:15px 0;border-bottom:1px solid var(--line-soft)}
+  table.st tbody tr:last-child{border-bottom:none}
+  table.st td{display:block;border:none;padding:4px 0;width:auto}
+  table.st td.k{width:auto;padding-bottom:7px}
+  table.st td.lbl::before{
+    content:attr(data-label);display:block;font-family:'JetBrains Mono',monospace;font-size:10px;
+    letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px;
+  }
+  table.req td.plat{display:inline-block;width:auto;padding:4px 14px 4px 0;vertical-align:middle}
+  table.req td.plat::before{
+    content:attr(data-label) " \2014";font-family:'JetBrains Mono',monospace;font-size:10.5px;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-right:5px;
+  }
+  table.req td.exp{font-size:14px;color:var(--ink2);padding-top:10px;line-height:1.6}
+  table.st td.exp{font-size:13.5px;color:var(--ink3)}
+}
+
+.arch-row{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line-soft)}
+.arch-row:last-child{border-bottom:none}
+.arch-tier{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);padding-top:4px}
+.arch-blocks{display:flex;flex-wrap:wrap;gap:8px}
+.arch-block{
+  background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 13px;
+  font-size:13.5px;font-weight:500;transition:all .2s;
+}
+.arch-block:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.06)}
+.desc-mini{display:block;font-weight:400;font-size:12px;color:var(--ink3);margin-top:2px}
+@media(max-width:760px){.arch-row{grid-template-columns:1fr;gap:10px}}
+
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.flow-node{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 20px;
+  display:flex;align-items:center;gap:15px;
+}
+.flow-node .ico{width:34px;height:34px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--primary-soft);color:var(--primary)}
+.flow-node .ico.alt{background:var(--accent-soft);color:var(--accent)}
+.flow-node .txt strong{display:block;font-size:15px;font-weight:600;line-height:1.35}
+.flow-node .txt span{font-size:13px;color:var(--ink3)}
+.flow-arrow{display:flex;align-items:center;gap:10px;padding:5px 0 5px 36px;color:var(--ink3)}
+.flow-arrow .bar{width:2px;height:22px;background:var(--line);margin-left:17px}
+.flow-arrow .lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.split>div{padding:24px 26px}
+.split>div:first-child{border-right:1px solid var(--line)}
+@media(max-width:760px){.split{grid-template-columns:1fr}.split>div:first-child{border-right:none;border-bottom:1px solid var(--line)}.split>div{padding:20px 17px}}
+.plat-h{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;margin-bottom:14px}
+.plat-h .dot{width:9px;height:9px;border-radius:50%}
+.drow{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px dashed var(--line-soft);font-size:13.5px}
+.drow:last-child{border-bottom:none}
+.drow .n{color:var(--ink2)}
+.drow .m{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink3);text-align:right}
+
+.timeline{position:relative}
+.timeline::before{content:"";position:absolute;left:22px;top:8px;bottom:8px;width:2px;background:linear-gradient(180deg,var(--primary),var(--accent))}
+.step{position:relative;padding-left:60px;margin-bottom:30px}
+.step:last-child{margin-bottom:0}
+.step-icon{position:absolute;left:6px;top:0;width:36px;height:36px;border-radius:50%;background:#fff;border:2px solid var(--primary);display:flex;align-items:center;justify-content:center;color:var(--primary);font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500}
+.step h3{font-size:16px;font-weight:600;margin-bottom:3px}
+.step p{font-size:14px;color:var(--ink3)}
+.step .dep{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);margin-top:5px}
+
+.bench-row{display:grid;grid-template-columns:190px 1fr 74px;gap:14px;align-items:center;padding:7px 0}
+.bench-row .label{font-size:13.5px;color:var(--ink2)}
+.bench-bg{height:18px;background:var(--line-soft);border-radius:6px;overflow:hidden}
+.bench-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--primary),#4a8e7c)}
+.bench-val{font-family:'JetBrains Mono',monospace;font-size:12.5px;text-align:right;color:var(--ink3)}
+@media(max-width:760px){.bench-row{grid-template-columns:1fr;gap:4px}.bench-val{text-align:left}}
+.bench-note{font-size:12.5px;color:var(--ink3);margin-bottom:12px}
+
+.kv{font-size:14.5px}
+.kv .row{display:grid;grid-template-columns:200px 1fr;gap:18px;padding:12px 0;border-bottom:1px dashed var(--line-soft)}
+.kv .row:last-child{border-bottom:none}
+.kv .kk{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink3);letter-spacing:.05em;text-transform:uppercase;padding-top:3px}
+@media(max-width:760px){.kv .row{grid-template-columns:1fr;gap:3px}}
+
+footer{margin-top:70px;padding-top:26px;border-top:1px solid var(--line);font-size:13px;color:var(--ink3)}
+.note{font-size:13.5px;color:var(--ink3);font-style:italic}
+.src{font-size:12.5px;color:var(--ink3);margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="eyebrow">JiSo &middot; Mobile Architecture</div>
+<h1>The native client of JiSo, built against your own backend</h1>
+<p class="lede">The client is written against the API that actually runs: the bearer token, the JSON envelope, the <code>since_id</code> cursors and the <code>device_tokens</code> table of the deployment. It reuses the end-to-end encryption of the web client byte for byte, so a conversation continues on either side.</p>
+<p class="lede">What follows is the system as it stands: what was built, what the platform rules forced, what was measured, and the two things that still stand between this and a running phone.</p>
+
+<section>
+  <div class="verdict">
+    <div class="q">The verdict</div>
+    <p><b>Flutter + <code>flutter_webrtc</code></b>, with the background and call layer hand-written in Kotlin and Swift. Push goes <b>straight from PHP to FCM and APNs</b> &mdash; no OneSignal, no Pusher, no Firebase Admin SDK. Offline sending needs a local outbox <b>and</b> a server-side idempotency key; the second half is the one people forget.</p>
+    <p class="note" style="margin-top:14px">This is now the <b>as-built</b> version: the client and the backend changes are written, the encryption is verified against the WebCrypto of Node, and the backend suite runs green at 664 checks.</p>
+  </div>
+</section>
+
+<section>
+  <h2>The live host, tested</h2>
+  <p class="sub">The mobile client was replayed against the deployed installation: the same calls, the same payloads, the same encryption. What it found is written into the app, not into a list of wishes.</p>
+  <div class="card">
+    <table class="st">
+      <thead><tr><th>What was found on the live host</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td class="k mono">GET /api/v1/... &rarr; 401<br><span class="note">the envelope of the app</span></td><td class="lbl">The rewrite is deployed and the API answers. A closed delta is <b>326 bytes</b> &mdash; the answer stays cheap enough for a phone to ask every minute.</td></tr>
+        <tr><td class="k mono">POST /auth/login &rarr; 422<br><span class="note">"identifier is required"</span></td><td class="lbl">The login wants <b><code>identifier</code></b>, not <code>email</code>. The client was corrected before it ever reached a phone.</td></tr>
+        <tr><td class="k mono">The refresh revokes the old pair</td><td class="lbl">The server rotates the session on every refresh. The client takes the new pair and replays the request; the test learned to do the same.</td></tr>
+        <tr><td class="k mono">meta.cursor_conversations<br><span class="note">"2026-12-04 00:24:27"</span></td><td class="lbl">The cursors live in <b>meta</b> and are <b>strings</b>: the conversations are compared by a moment, not by an id. The client now sends them back exactly as they came.</td></tr>
+        <tr><td class="k mono">encryption: { e2e: true }</td><td class="lbl">The encryption of a conversation is a nested object, not a flag. The model reads both.</td></tr>
+        <tr><td class="k mono">data.call.room_code</td><td class="lbl">The room of a call sits one level deeper than the first guess. The whole call &mdash; room, join, signal, ICE, end &mdash; now runs against the live host.</td></tr>
+        <tr><td class="k mono">POST /conversations/{id}/messages &rarr; 500</td><td class="lbl"><b>The database of the host is behind the code.</b> Every insert writes <code>messages.client_msg_id</code>, and that column arrived with migration 016. One command on the host fixes it: <code>php scripts/install.php</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>The encryption, measured</h2>
+  <p class="sub">The web client already had end-to-end encryption. The mobile client had to agree with it exactly, so the agreement was measured, not assumed.</p>
+  <div class="card">
+    <div class="timeline">
+      <div class="step"><span class="step-icon">&#10003;</span><h3>Raw ECDH secret</h3><p>WebCrypto uses the X coordinate of the shared point directly as the AES-GCM key &mdash; <b>no key derivation function</b>. The phone does the same, which is why every library that derives would have broken it.</p></div>
+      <div class="step"><span class="step-icon">&#10003;</span><h3>Standard base64</h3><p>The ciphertext and the nonce travel as <b>standard</b> base64, not base64url. The JWK members are base64url <b>without</b> padding, because the fingerprint is a hash of those exact strings.</p></div>
+      <div class="step"><span class="step-icon">&#10003;</span><h3>Twelve checks</h3><p>The algorithm of the phone was run against the WebCrypto of Node and the bytes were compared: the public point, the raw secret, the AES key, the wire format and the fingerprint of the safety number &mdash; <b>all twelve pass</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>What the platform allows, and what that forced</h2>
+  <p class="sub">Each goal, checked against the rules of the two systems rather than against how the feature is usually described. These rules decided the architecture.</p>
+  <div class="card">
+    <table class="st req">
+      <thead><tr><th>Your requirement</th><th>Android</th><th>iOS</th><th>What it takes</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="k">Background fetch &rarr; diff &rarr; native notification, no third-party service</td>
+          <td class="plat" data-label="Android"><span class="tag tag-ok">WORKS</span></td>
+          <td class="plat" data-label="iOS"><span class="tag tag-part">FALLBACK ONLY</span></td>
+          <td class="exp">Android: foreground service polls the delta and raises the notification itself. iOS: <code>BGAppRefreshTask</code> is opportunistic &mdash; it may run in 30 minutes, 6 hours, or never.</td>
+        </tr>
+        <tr>
+          <td class="k">Direct camera, screen off</td>
+          <td class="plat" data-label="Android"><span class="tag tag-ok">WORKS</span></td>
+          <td class="plat" data-label="iOS"><span class="tag tag-no">PARTIAL</span></td>
+          <td class="exp">Android: <code>foregroundServiceType="camera|microphone"</code>. iOS suspends the capture session &mdash; audio and remote video continue, your own camera stops. Not negotiable.</td>
+        </tr>
+        <tr>
+          <td class="k">Incoming call to a terminated app</td>
+          <td class="plat" data-label="Android"><span class="tag tag-ok">WORKS</span></td>
+          <td class="plat" data-label="iOS"><span class="tag tag-ok">WORKS</span></td>
+          <td class="exp">Android: high-priority FCM &rarr; notification &rarr; user tap &rarr; start service. iOS: VoIP push &rarr; CallKit, the only supported route.</td>
+        </tr>
+        <tr>
+          <td class="k">No third-party notification service</td>
+          <td class="plat" data-label="Android"><span class="tag tag-ok">WORKS</span></td>
+          <td class="plat" data-label="iOS"><span class="tag tag-part">APPLE ONLY</span></td>
+          <td class="exp">Both OS transports called directly from PHP over HTTP/2. But iOS leaves no alternative &mdash; APNs is not optional there.</td>
+        </tr>
+        <tr>
+          <td class="k">Message sent offline delivers once restored</td>
+          <td class="plat" data-label="Android"><span class="tag tag-ok">WORKS</span></td>
+          <td class="plat" data-label="iOS"><span class="tag tag-ok">WORKS</span></td>
+          <td class="exp">Local outbox + <code>messages.client_msg_id</code> unique index. Without the index, every retry after a drop duplicates the message.</td>
+        </tr>
+        <tr>
+          <td class="k">Open business / groups / feed links</td>
+          <td class="plat" data-label="Android"><span class="tag tag-ok">WORKS</span></td>
+          <td class="plat" data-label="iOS"><span class="tag tag-ok">WORKS</span></td>
+          <td class="exp">Verified App Links and Universal Links &mdash; two static JSON files served by your existing PHP app.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>The push path, end to end</h2>
+  <p class="sub">The push carries a wake signal, not the message. Content is always fetched from your own API, so one code path renders every notification and no message text sits on the push channel.</p>
+  <div class="card">
+    <div class="flow">
+      <div class="flow-node">
+        <div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5"/></svg></div>
+        <div class="txt"><strong>PHP writes the message or call row</strong><span>Existing /api/v1/ &mdash; unchanged</span></div>
+      </div>
+      <div class="flow-arrow"><span class="bar"></span><span class="lbl">inline dispatch, non-blocking</span></div>
+      <div class="flow-node">
+        <div class="ico alt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg></div>
+        <div class="txt"><strong>PHP talks to the transports directly</strong><span>FCM HTTP v1 (RS256 JWT &rarr; OAuth2 &rarr; messages:send) &middot; APNs HTTP/2 (ES256 provider token)</span></div>
+      </div>
+      <div class="flow-arrow"><span class="bar"></span><span class="lbl">fcm &middot; apns</span></div>
+      <div class="flow-node">
+        <div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
+        <div class="txt"><strong>App wakes &mdash; screen may be off</strong><span>Android FGS or background FCM &middot; iOS VoIP push &rarr; CallKit</span></div>
+      </div>
+      <div class="flow-arrow"><span class="bar"></span><span class="lbl">one request</span></div>
+      <div class="flow-node">
+        <div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></div>
+        <div class="txt"><strong>GET /api/v1/sync?cursor=N</strong><span>Unified delta &mdash; messages, calls, status, feed, receipts. One request instead of N polls.</span></div>
+      </div>
+      <div class="flow-arrow"><span class="bar"></span><span class="lbl">diff</span></div>
+      <div class="flow-node">
+        <div class="ico alt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+        <div class="txt"><strong>Client raises the notification</strong><span>One rendering path, both platforms, content never on the push channel</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>The offline send, and the trap inside it</h2>
+  <p class="sub">A local retry queue alone is not enough. If the request succeeded and the response was lost, the retry creates a second message. The queue fixes ordering; only a server-side uniqueness constraint fixes duplicates.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3 style="font-size:15px;font-weight:600;margin-bottom:12px">Client &mdash; outbox state machine</h3>
+      <div class="flow">
+        <div class="flow-node" style="padding:12px 16px"><div class="ico" style="width:28px;height:28px"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500">Q</span></div><div class="txt"><strong>queued</strong><span>Written locally first &mdash; optimistic UI</span></div></div>
+        <div class="flow-arrow" style="padding:4px 0 4px 32px"><span class="bar" style="height:16px"></span></div>
+        <div class="flow-node" style="padding:12px 16px"><div class="ico" style="width:28px;height:28px"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500">S</span></div><div class="txt"><strong>sending</strong><span>One drain loop &mdash; never two from the same conversation</span></div></div>
+        <div class="flow-arrow" style="padding:4px 0 4px 32px"><span class="bar" style="height:16px"></span></div>
+        <div class="flow-node" style="padding:12px 16px"><div class="ico" style="width:28px;height:28px"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500">F</span></div><div class="txt"><strong>failed &rarr; retry</strong><span>Exponential backoff + jitter, hard attempt cap</span></div></div>
+      </div>
+      <p class="note" style="margin-top:14px">Every outbound message carries a client-generated <code>client_msg_id</code>.</p>
+    </div>
+    <div class="card">
+      <h3 style="font-size:15px;font-weight:600;margin-bottom:12px">Server &mdash; the constraint that closes the loop</h3>
+      <div class="kv">
+        <div class="row"><span class="kk">Schema</span><span class="mono">UNIQUE (sender_id, client_msg_id)<br>WHERE client_msg_id IS NOT NULL</span></div>
+        <div class="row"><span class="kk">On duplicate</span><span>Return the <b>existing</b> message with <code>200</code> and <code>{"duplicate":true}</code> &mdash; never a second row</span></div>
+        <div class="row"><span class="kk">Also track</span><span><code>delivery_state</code>: queued &rarr; sent &rarr; delivered &rarr; read</span></div>
+      </div>
+      <p class="note" style="margin-top:14px">Without this index, offline retry is a duplicate-message generator.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Platform behaviour, side by side</h2>
+  <p class="sub">The asymmetry below is the single most important thing to internalise before writing the background layer.</p>
+  <div class="split">
+    <div>
+      <div class="plat-h"><span class="dot" style="background:var(--primary)"></span>Android</div>
+      <div class="drow"><span class="n">Background, screen off</span><span class="m">FGS remoteMessaging</span></div>
+      <div class="drow"><span class="n">Camera while backgrounded</span><span class="m">camera FGS type</span></div>
+      <div class="drow"><span class="n">Service start from background</span><span class="m">high-priority FCM</span></div>
+      <div class="drow"><span class="n">Camera service from background</span><span class="m">needs user tap</span></div>
+      <div class="drow"><span class="n">dataSync service cap (API 35+)</span><span class="m">6 h / 24 h</span></div>
+      <div class="drow"><span class="n">Periodic fallback</span><span class="m">WorkManager, 15 min min</span></div>
+      <div class="drow"><span class="n">Location in background</span><span class="m">justified by Play</span></div>
+    </div>
+    <div>
+      <div class="plat-h"><span class="dot" style="background:var(--accent)"></span>iOS</div>
+      <div class="drow"><span class="n">Background, screen off</span><span class="m">BGTask, opportunistic</span></div>
+      <div class="drow"><span class="n">Camera while backgrounded</span><span class="m">suspended by the OS</span></div>
+      <div class="drow"><span class="n">Wake a terminated app</span><span class="m">APNs alert / VoIP</span></div>
+      <div class="drow"><span class="n">Incoming call</span><span class="m">VoIP push &rarr; CallKit</span></div>
+      <div class="drow"><span class="n">Silent push</span><span class="m">throttled since iOS 13</span></div>
+      <div class="drow"><span class="n">Call survives screen lock</span><span class="m">audio + voip modes</span></div>
+      <div class="drow"><span class="n">Background location</span><span class="m">App Review scrutiny</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>App architecture</h2>
+  <p class="sub">One codebase for the surface, native code exactly where the platform demands it.</p>
+  <div class="card">
+    <div class="arch-row">
+      <span class="arch-tier">Presentation</span>
+      <div class="arch-blocks">
+        <span class="arch-block">Flutter UI<span class="desc-mini">Material 3, adaptive widgets, native text &amp; scroll</span></span>
+        <span class="arch-block">Calls<span class="desc-mini">flutter_webrtc &mdash; same libwebrtc generation as the web client</span></span>
+        <span class="arch-block">Notifications<span class="desc-mini">local, raised by the app after the diff</span></span>
+      </div>
+    </div>
+    <div class="arch-row">
+      <span class="arch-tier">Domain</span>
+      <div class="arch-blocks">
+        <span class="arch-block">Sync engine<span class="desc-mini">one cursor, one adaptive poller, unified delta</span></span>
+        <span class="arch-block">Outbox<span class="desc-mini">local queue, backoff, delivery_state</span></span>
+        <span class="arch-block">Feature flags<span class="desc-mini">fetched at login; server still enforces</span></span>
+        <span class="arch-block">Deep-link router<span class="desc-mini">business, groups, feed, room, profile</span></span>
+      </div>
+    </div>
+    <div class="arch-row">
+      <span class="arch-tier">Data</span>
+      <div class="arch-blocks">
+        <span class="arch-block">Drift / SQLite<span class="desc-mini">cached conversations + outbox</span></span>
+        <span class="arch-block">dio<span class="desc-mini">bearer interceptor, retry, delta endpoint</span></span>
+        <span class="arch-block">Secure storage<span class="desc-mini">Keystore / Keychain &mdash; never plain prefs</span></span>
+      </div>
+    </div>
+    <div class="arch-row">
+      <span class="arch-tier">Native layer</span>
+      <div class="arch-blocks">
+        <span class="arch-block">Kotlin FGS<span class="desc-mini">remoteMessaging, camera, microphone</span></span>
+        <span class="arch-block">Swift PushKit<span class="desc-mini">VoIP push &rarr; CallKit</span></span>
+        <span class="arch-block">Location<span class="desc-mini">FusedLocationProvider / CoreLocation</span></span>
+        <span class="arch-block">App Links<span class="desc-mini">assetlinks.json &amp; AASA served by PHP</span></span>
+      </div>
+    </div>
+    <div class="arch-row">
+      <span class="arch-tier">Backend</span>
+      <div class="arch-blocks">
+        <span class="arch-block">PHP /api/v1<span class="desc-mini">unchanged: bearer auth, versioned JSON</span></span>
+        <span class="arch-block">/sync delta<span class="desc-mini">one request per tick, not N</span></span>
+        <span class="arch-block">PushDispatcher<span class="desc-mini">PHP &rarr; FCM HTTP v1, PHP &rarr; APNs HTTP/2</span></span>
+        <span class="arch-block">device_tokens<span class="desc-mini">register, refresh, expire</span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Polling cadence, by app state</h2>
+  <p class="sub">One poller, several speeds. It backs off when idle and drops instantly on user action &mdash; the same discipline your web client already follows on shared hosting.</p>
+  <div class="card">
+    <div class="bench-note">Target interval, in seconds &mdash; lower is more responsive and more expensive.</div>
+    <div class="bench-row"><span class="label">Foreground, chat open</span><div class="bench-bg"><div class="bench-fill" style="width:100%"></div></div><span class="bench-val">2 s</span></div>
+    <div class="bench-row"><span class="label">Foreground, other tab</span><div class="bench-bg"><div class="bench-fill" style="width:62%"></div></div><span class="bench-val">5 s</span></div>
+    <div class="bench-row"><span class="label">Background, screen on (Android)</span><div class="bench-bg"><div class="bench-fill" style="width:31%"></div></div><span class="bench-val">10 s</span></div>
+    <div class="bench-row"><span class="label">Background, screen off (Android)</span><div class="bench-bg"><div class="bench-fill" style="width:47%"></div></div><span class="bench-val">10&ndash;30 s</span></div>
+    <div class="bench-row"><span class="label">Background (iOS)</span><div class="bench-bg"><div class="bench-fill" style="width:70%"></div></div><span class="bench-val">opportunistic</span></div>
+    <div class="bench-row"><span class="label">Terminated</span><div class="bench-bg"><div class="bench-fill" style="width:88%"></div></div><span class="bench-val">push only</span></div>
+    <p class="src">Empty responses stay under 1&nbsp;KB and each tick is a single indexed cursor query &mdash; one request, not N.</p>
+  </div>
+</section>
+
+<section>
+  <h2>What the backend gained for the app</h2>
+  <p class="sub">Additive only, no rewrite. The API was already built mobile-first; these are the pieces a phone needs and a browser does not.</p>
+  <div class="card">
+    <table class="st">
+      <thead><tr><th>Change</th><th>Why a native client needs it</th></tr></thead>
+      <tbody>
+        <tr><td class="k mono">messages.client_msg_id<br>+ unique index</td><td class="lbl">Idempotent offline retry. Without it, a lost response plus a retry equals two messages.</td></tr>
+        <tr><td class="k mono">GET /api/v1/sync?cursor=N</td><td class="lbl">One unified delta instead of N parallel polls &mdash; less shared-hosting load, less battery, less data.</td></tr>
+        <tr><td class="k mono">POST/DELETE /api/v1/device-tokens</td><td class="lbl">The <code>device_tokens</code> table already existed; it needed a write path for the phone and the expiry handling. The platform <code>ios_voip</code> carries the push of a call.</td></tr>
+        <tr><td class="k mono">NativePush in PHP</td><td class="lbl">Sends FCM HTTP v1 and APNs HTTP/2 directly. This is what makes "no third-party service" true &mdash; and it had to exist before the client, since the client depends on the wake contract.</td></tr>
+        <tr><td class="k mono">public/.htaccess<br>LinkController</td><td class="lbl">The front controller that routes <code>/api/v1/...</code>, and the two association files that let a link open the app instead of the browser.</td></tr>
+        <tr><td class="k mono">GET /api/v1/features<br>GET /api/v1/ice-config</td><td class="lbl">Feature flags must reach the client at login and resume; TURN credentials are fetched at runtime, never bundled.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>The order it was built in</h2>
+  <p class="sub">Sequenced so the two hardest-to-verify things &mdash; duplicate-free offline delivery and notification delivery &mdash; are proven early. The first three steps are written and checked; the rest is the client that is written but has to be compiled on a machine with Flutter.</p>
+  <div class="card">
+    <div class="timeline">
+      <div class="step"><span class="step-icon">0</span><h3>Foundation</h3><p>Flutter skeleton, bearer auth, secure token storage, dio client, feature-flag fetch, theming.</p></div>
+      <div class="step"><span class="step-icon">1</span><h3>Chat core</h3><p>Conversations, 1:1 thread, local DB, <code>/sync</code> delta, outbox with idempotency, receipts, media upload.</p><span class="dep">needs: client_msg_id &middot; /sync</span></div>
+      <div class="step"><span class="step-icon">2</span><h3>Native push</h3><p>FCM/APNs dispatch from PHP, device registration, wake &rarr; sync &rarr; local notification, Android foreground service loop.</p><span class="dep">needs: NativePush &middot; /device-tokens</span></div>
+      <div class="step"><span class="step-icon">3</span><h3>Calls</h3><p>flutter_webrtc peer connection against your existing signaling, TURN from <code>ice-config</code>, mute / camera / switch, call log.</p></div>
+      <div class="step"><span class="step-icon">4</span><h3>Call UX &amp; background</h3><p>Android camera/mic foreground service, iOS VoIP push &rarr; CallKit, incoming-call UI, screen-off behaviour.</p></div>
+      <div class="step"><span class="step-icon">5</span><h3>Social surface</h3><p>Groups, status, feed, broadcast, wallet, premium content, feature-flag-driven UI.</p></div>
+      <div class="step"><span class="step-icon">6</span><h3>Platform integration</h3><p>App Links &amp; Universal Links, share in/out, GPS and location sharing, notification deep-link routing.</p></div>
+      <div class="step"><span class="step-icon">7</span><h3>Store</h3><p>Signing, iOS privacy manifest, Play background-location justification, release pipeline.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Risks worth pricing in now</h2>
+  <div class="card">
+    <table class="st">
+      <thead><tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><td class="k">OEM battery managers (Xiaomi, Huawei, Oppo, Vivo)</td><td class="lbl">Background service killed &mdash; missed notifications on a large share of Android devices</td><td class="lbl">FCM wake as the primary path, foreground service as backstop, battery-optimisation prompt, test on real OEM builds</td></tr>
+        <tr><td class="k">iOS throttles silent pushes</td><td class="lbl">Delayed message notifications</td><td class="lbl">Use standard alert pushes for messages; never depend on silent push for a user-visible notification</td></tr>
+        <tr><td class="k">VoIP push misuse</td><td class="lbl">App Review rejection</td><td class="lbl">Report every VoIP push to CallKit, exactly one push per call, declare the <code>voip</code> background mode honestly</td></tr>
+        <tr><td class="k">Duplicate messages on retry</td><td class="lbl">User-visible data corruption</td><td class="lbl">Server-side <code>client_msg_id</code> uniqueness &mdash; not optional</td></tr>
+        <tr><td class="k">Play rejects background location</td><td class="lbl">Feature removed at review</td><td class="lbl">Request it only if a shipped feature needs it; foreground-only otherwise</td></tr>
+        <tr><td class="k">Shared-hosting entry-process limits</td><td class="lbl">500s under load</td><td class="lbl">One <code>sync</code> request per tick, indexed cursor queries, sub-1&nbsp;KB empty responses</td></tr>
+        <tr><td class="k">iOS 27 betas reportedly drop wakeups on a locked device</td><td class="lbl">Calls do not ring</td><td class="lbl">Verify on-device before release; keep the polling fallback</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  Companion document: <strong>ARCHITECTURE.md</strong> &mdash; full spec with PHP snippets for FCM HTTP v1 and APNs HTTP/2, the
+  <code>assetlinks.json</code> and <code>apple-app-site-association</code> payloads, the complete route table, the native capability matrix, and the security notes.
+  <div class="src">
+    Platform rules verified against Android Developers (foreground service types, background-start restrictions, API 35 <code>dataSync</code> timeout),
+    Apple Developer documentation (PushKit VoIP, CallKit, BGTaskScheduler), and current package releases for <code>flutter_webrtc</code> and <code>flutter_callkit_incoming</code>.
+  </div>
+</footer>
+
+</div>
+</body>
+</html>

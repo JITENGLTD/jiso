@@ -1,0 +1,74 @@
+/* Community governance.
+   Every class here starts with gov- so it cannot collide with the rest of
+   the stylesheet. */
+
+.gov-schedule {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.gov-schedule__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  min-width: 120px;
+}
+
+.gov-position {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.gov-position .list {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.gov-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.gov-result__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.gov-candidate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gov-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.gov-bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  min-width: 2px;
+  transition: width 220ms ease;
+}
+
+.gov-turnout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}

@@ -1,0 +1,58 @@
+# ------------------------------------------------------------------
+# JiSo - front controller rules
+#
+# This file MUST be shipped with every deployment. Without it Apache
+# never routes a request for /api/v1/... to public/index.php: every
+# API call answers 404 while the web client keeps loading its shell.
+#
+# It also keeps the doors shut: only index.php may run, and the
+# secrets of the installation (config, .env, sql, logs) are never
+# reachable through the web even if they sit next to this file.
+#
+# Requires Apache 2.4. On nginx use the equivalent in
+# docs/DEPLOYMENT.md instead.
+# ------------------------------------------------------------------
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # --- The single front controller -----------------------------------
+    # Everything that is not a real file below public/ goes to index.php,
+    # which serves the API (/api/v1/...) and the app shell for the rest.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# --- Only index.php may be executed -----------------------------------
+# The order matters: everything PHP is denied first, then the one
+# front controller is allowed again.
+<FilesMatch "\.(php|phtml|php[0-9])$">
+    Require all denied
+</FilesMatch>
+<Files "index.php">
+    Require all granted
+</Files>
+
+# --- The secrets of the installation stay unreadable ------------------
+<FilesMatch "(?i)^(\.|.*\.(env|sql|log|ini|json|lock|md|sh|bak|old|orig|dist|yaml|yml)$)">
+    Require all denied
+</FilesMatch>
+
+# --- The link association files ----------------------------------------
+# iOS asks for the association file without an extension, and it wants
+# JSON. Apache would serve such a file as a download, so the type is
+# forced here.
+<Files "apple-app-site-association">
+    ForceType application/json
+</Files>
+
+# --- Directory listing is off -----------------------------------------
+Options -Indexes
+
+# --- The front controller needs the request body ----------------------
+<IfModule mod_php.c>
+    php_value post_max_size 32M
+    php_value upload_max_filesize 32M
+    php_value max_execution_time 60
+</IfModule>
