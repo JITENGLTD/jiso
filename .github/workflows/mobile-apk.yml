@@ -1,1 +1,72 @@
+name: Build JiSo APK
 
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - copilot/build-jiso-webview-apk
+    paths:
+      - "mobile/app/**"
+      - ".github/workflows/mobile-apk.yml"
+  pull_request:
+    paths:
+      - "mobile/app/**"
+      - ".github/workflows/mobile-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          cache-dependency-path: mobile/app/pubspec.yaml
+
+      - name: Install dependencies
+        working-directory: mobile/app
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: mobile/app
+        run: flutter analyze
+
+      - name: Test
+        working-directory: mobile/app
+        run: flutter test
+
+      - name: Generate Gradle wrapper
+        working-directory: mobile/app/android
+        run: gradle wrapper --gradle-version 8.3 --distribution-type bin
+
+      - name: Configure Firebase
+        if: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
+        working-directory: mobile/app/android/app
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > google-services.json
+
+      - name: Build release APK
+        working-directory: mobile/app
+        run: |
+          flutter build apk --release \
+            --dart-define=API_BASE_URL=https://jiso.istop.com.ng/api/v1 \
+            --dart-define=WEB_BASE_URL=https://jiso.istop.com.ng
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JiSo-Android-APK
+          path: mobile/app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
