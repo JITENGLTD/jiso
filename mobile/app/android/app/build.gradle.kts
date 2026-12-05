@@ -2,7 +2,9 @@ plugins {
     id("com.android.application")
     id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
-    id("com.google.gms.google-services")
+    // Firebase config is optional: API access and native app features work
+    // without push; apply the Google Services plugin only when its JSON exists.
+    id("com.google.gms.google-services") apply false
 }
 
 android {
@@ -28,7 +30,8 @@ android {
 
     buildTypes {
         release {
-            // The rules of the shared hosting: a debug key would not do.
+            // For installable test builds. Configure a private release keystore
+            // before publishing this APK to an app store.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -36,4 +39,8 @@ android {
 
 flutter {
     source = "../.."
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
